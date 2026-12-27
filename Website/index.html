@@ -271,7 +271,7 @@
         <div class="phone-stage">
           <div class="iphone-frame" role="group" aria-label="Care Finder iPhone preview">
             <div class="iphone-screen">
-              <img id="hero-shot" src="/carefinder/assets/map_light.png" alt="Care Finder map with pins for services across Kern County" />
+              <img id="hero-shot" src="/carefinder/assets/map_light.png" alt="Care Finder map with service pins around Bakersfield" />
               <video id="hero-demo" muted loop playsinline preload="none" aria-label="Care Finder demo showing a search for youth services in Wasco, the clinic’s details and Crisis Help."
                 data-light="/carefinder/assets/demo-light.mp4" data-dark="/carefinder/assets/demo-dark.mp4"></video>
             </div>
@@ -340,7 +340,7 @@
           <div class="tour-steps" role="tablist" aria-orientation="vertical" aria-label="Care Finder screens">
             <button type="button" class="tour-step" role="tab" id="tour-map" aria-controls="tour-panel" aria-selected="true"
               data-light="/carefinder/assets/map_light.png" data-dark="/carefinder/assets/map_dark.png"
-              data-alt="Care Finder map with pins for services across Kern County">
+              data-alt="Care Finder map with service pins around Bakersfield">
               <span class="tour-step-num">01</span>
               <h3>Start on the map</h3>
               <p>Tap a pin for details or choose <strong>List</strong> to browse by city.</p>
@@ -356,10 +356,10 @@
 
             <button type="button" class="tour-step" role="tab" id="tour-detail" aria-controls="tour-panel" aria-selected="false" tabindex="-1"
               data-light="/carefinder/assets/detail_light.png" data-dark="/carefinder/assets/detail_dark.png"
-              data-alt="Clarvida Wasco Children at 820 6th Street with a phone number and directions">
+              data-alt="Clarvida Wasco Children with controls to save, share, call and get directions">
               <span class="tour-step-num">03</span>
-              <h3>Call the clinic</h3>
-              <p>Open <strong>Clarvida Wasco Children</strong> and tap the phone number to ask, “Does my child need an appointment?”</p>
+              <h3>Save or share a clinic</h3>
+              <p>Open <strong>Clarvida Wasco Children</strong>. Tap the star to save it or use Share to send its phone number, address and directions.</p>
             </button>
 
             <button type="button" class="tour-step" role="tab" id="tour-crisis" aria-controls="tour-panel" aria-selected="false" tabindex="-1"
@@ -374,7 +374,7 @@
           <div class="phone-stage" id="tour-panel" role="tabpanel" aria-labelledby="tour-map" tabindex="0">
             <div class="iphone-frame">
               <div class="iphone-screen">
-                <img id="tour-shot" src="/carefinder/assets/map_light.png" alt="Care Finder map with pins for services across Kern County" />
+                <img id="tour-shot" src="/carefinder/assets/map_light.png" alt="Care Finder map with service pins around Bakersfield" />
               </div>
             </div>
           </div>
@@ -430,7 +430,7 @@
         <div>
           <h2>Privacy</h2>
           <p>You can browse by city without sharing your location. If you allow access, you can also sort by straight-line distance.</p>
-          <p>Care Finder doesn’t save your location or searches. There are no ads or trackers.</p>
+          <p>Favorites stay on your device. Sharing a facility leaves out your location. Care Finder doesn’t save your location or searches. There are no ads or trackers.</p>
         </div>
       </div>
     </section>
@@ -539,7 +539,7 @@
       function setPreviewMode(appearance) {
         var isDark = appearance === "dark";
         heroShot.src = steps[0].dataset[appearance];
-        heroShot.alt = "Care Finder map with pins for services across Kern County in " + appearance + " mode";
+        heroShot.alt = "Care Finder map with service pins around Bakersfield in " + appearance + " mode";
         lightBtn.setAttribute("aria-pressed", String(!isDark));
         darkBtn.setAttribute("aria-pressed", String(isDark));
 

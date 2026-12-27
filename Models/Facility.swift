@@ -108,6 +108,8 @@ struct FacilityRecord: Codable, Sendable {
 }
 
 @Model final class Facility {
+    // Local preference, intentionally absent from FacilityRecord and feed updates.
+    var isFavorite = false
     @Attribute(.unique) var id: String
     var name: String
     var serviceTypes: [String]
@@ -137,6 +139,12 @@ struct FacilityRecord: Codable, Sendable {
     }
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
     var fullAddress: String { "\(address), \(city), CA \(zipCode)" }
+    var shareText: String {
+        var destination = URLComponents(string: "https://maps.apple.com/")
+        destination?.queryItems = [URLQueryItem(name: "daddr", value: fullAddress)]
+        return [name, phone, fullAddress, destination?.url?.absoluteString]
+            .compactMap { $0 }.joined(separator: "\n")
+    }
     var callURL: URL? { PhoneNumber.dialURL(for: phone) }
     var directionsURL: URL? {
         var components = URLComponents(string: "https://maps.apple.com/")

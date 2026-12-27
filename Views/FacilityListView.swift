@@ -32,7 +32,14 @@ private struct FacilityRow: View {
         let distance = location.map { facility.miles(from: $0) }
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
-                ServiceLine(summary: services)
+                HStack {
+                    if facility.isFavorite {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(CareFinderTheme.interactiveTint)
+                            .accessibilityHidden(true)
+                    }
+                    ServiceLine(summary: services)
+                }
                 Text(facility.name)
                     .font(.headline)
                     .foregroundStyle(.primary)
@@ -62,7 +69,7 @@ private struct FacilityRow: View {
             }
             return String(format: String(localized: "%.1f miles away, straight-line"), $0)
         } ?? "")
-        .accessibilityHint("Shows facility details")
+        .accessibilityHint(facility.isFavorite ? String(localized: "Favorite. Shows facility details") : String(localized: "Shows facility details"))
     }
 
     private func mileage(_ distance: Double) -> some View {

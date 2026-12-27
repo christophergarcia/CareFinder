@@ -51,6 +51,8 @@ import XCTest
         search.typeText("Lamont")
         require(app.staticTexts["Directorio sin conexión · 1 resultado"])
         app.buttons["Clinica Sierra Vista Lamont Adult Behavioral Health Center, Atención ambulatoria, Lamont, 93241"].tap()
+        require(app.buttons["Agregar a favoritos"])
+        require(app.buttons["Compartir centro"])
         require(app.staticTexts["Lun–jue de 8 a. m. a 7 p. m., vie de 8 a. m. a 5 p. m."])
     }
 
@@ -122,7 +124,18 @@ import XCTest
         require(app.staticTexts[name])
         require(app.staticTexts["Test hours"])
         checkFacilityActions(app, name: name)
+        require(app.buttons["Share facility"])
+        app.buttons["Add to favorites"].tap()
+        require(app.buttons["Remove from favorites"])
         app.buttons["Done"].tap()
+        app.buttons["Favorites"].tap()
+        require(app.staticTexts["Offline directory · 1 result"])
+        row.tap()
+        app.buttons["Remove from favorites"].tap()
+        app.buttons["Done"].tap()
+        require(app.staticTexts["No favorites yet"])
+        app.buttons["Show all facilities"].tap()
+        require(allResults)
 
         let search = app.searchFields.firstMatch
         if !search.exists { app.buttons["Search"].tap() }

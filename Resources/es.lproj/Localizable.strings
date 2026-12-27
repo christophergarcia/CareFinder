@@ -86,3 +86,14 @@
 "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed." = "Llama para confirmar los requisitos, los servicios y el proceso de admisión. No se ha confirmado si atienden sin cita.";
 "Perinatal residential substance use treatment. Provider intake number shown. Call to confirm eligibility and admission; walk-ins are unconfirmed." = "Tratamiento residencial perinatal por consumo de sustancias. Se muestra el número de admisiones del centro. Llama para confirmar los requisitos y la admisión. No se ha confirmado si atienden sin cita.";
 "The provider lists Medi-Cal, Medicare and Covered California plans and welcomes uninsured patients. Call to confirm coverage and intake." = "El centro indica que acepta planes de Medi-Cal, Medicare y Covered California y atiende a pacientes sin seguro. Llama para confirmar la cobertura y el proceso de admisión.";
+"Favorites" = "Favoritos";
+"Add to favorites" = "Agregar a favoritos";
+"Remove from favorites" = "Eliminar de favoritos";
+"Share facility" = "Compartir centro";
+"Couldn’t update favorites" = "No se pudieron actualizar los favoritos";
+"Filter by favorite facilities" = "Filtrar por centros favoritos";
+"Favorite. Shows facility details" = "Favorito. Muestra los datos del centro";
+"No favorites yet" = "Aún no tienes favoritos";
+"Open a facility and tap the star to save it on this device." = "Abre la ficha de un centro y toca la estrella para guardarlo en este dispositivo.";
+"Show all facilities" = "Mostrar todos los centros";
+"Favorites stay on this device. Sharing includes only the facility’s name, phone number, address and a directions link." = "Los favoritos se guardan en este dispositivo. Solo se comparten el nombre, el teléfono y la dirección del centro y un enlace con indicaciones para llegar.";

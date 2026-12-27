@@ -2,6 +2,8 @@ import SwiftUI
 
 struct FacilityDetailSheet: View {
     let facility: Facility
+    @Environment(\.modelContext) private var context
+    @State private var saveFailed = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -60,9 +62,29 @@ struct FacilityDetailSheet: View {
                 .frame(maxWidth: 540, alignment: .leading)
                 .padding(20)
             }
+            .alert("Couldn’t update favorites", isPresented: $saveFailed) {
+                Button("OK", role: .cancel) {}
+            }
             .navigationTitle("Facility details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button {
+                        facility.isFavorite.toggle()
+                        do {
+                            try context.save()
+                        } catch {
+                            context.rollback()
+                            saveFailed = true
+                        }
+                    } label: {
+                        Label(facility.isFavorite ? String(localized: "Remove from favorites") : String(localized: "Add to favorites"),
+                              systemImage: facility.isFavorite ? "star.fill" : "star")
+                    }
+                    ShareLink(item: facility.shareText, preview: SharePreview(facility.name)) {
+                        Label("Share facility", systemImage: "square.and.arrow.up")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }

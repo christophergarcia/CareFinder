@@ -7,6 +7,32 @@ import MapKit
     private func records() throws -> [FacilityRecord] { try FacilityDataService.loadSeed() }
     private func facilities() throws -> [Facility] { try records().map(Facility.init(record:)) }
 
+    func testLocalFavoriteSurvivesRecordUpdate() throws {
+        let container = try ModelContainer(for: Facility.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let record = try XCTUnwrap(records().first)
+        let facility = Facility(record: record)
+        context.insert(facility)
+        XCTAssertFalse(facility.isFavorite)
+        facility.isFavorite = true
+        try context.save()
+        let reopened = ModelContext(container)
+        let saved = try XCTUnwrap(reopened.fetch(FetchDescriptor<Facility>()).first)
+        saved.update(from: record)
+        XCTAssertTrue(saved.isFavorite)
+    }
+
+    func testShareContainsOnlyPublicContactAndDestination() throws {
+        for facility in try facilities() {
+            let lines = facility.shareText.components(separatedBy: "\n")
+            XCTAssertEqual(Array(lines.prefix(3)), [facility.name, facility.phone, facility.fullAddress])
+            XCTAssertEqual(lines.count, 4)
+            let link = try XCTUnwrap(URLComponents(string: try XCTUnwrap(lines.last)))
+            XCTAssertEqual(link.host, "maps.apple.com")
+            XCTAssertEqual(link.queryItems, [URLQueryItem(name: "daddr", value: facility.fullAddress)])
+        }
+    }
+
     func testCareFinderIdentity() throws {
         let app = Bundle.main
         XCTAssertEqual(app.bundleIdentifier, "com.cmgarcia.carefinder")

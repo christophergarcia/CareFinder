@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="Website/assets/map_dark.png" width="29%" alt="Kern County map in dark mode with facility pins and the county boundary">
+  <img src="Website/assets/map_dark.png" width="29%" alt="Map in dark mode with facility pins around Bakersfield">
   &nbsp;
   <img src="Website/assets/list_light.png" width="29%" alt="Two clinics in the search results for Wasco">
   &nbsp;
@@ -20,6 +20,8 @@
 </p>
 
 ## Find a service
+
+Tap the star in facility details to save a favorite on this device. The star beside the filters limits both map and list to favorites. Share sends the facility name, phone, street address and an Apple Maps destination link through the system share sheet.
 
 The [bundled directory](Resources/kern_facilities_seed.json) contains 19 facility and program records. Search by name, city, or ZIP code, then narrow the results to **Crisis**, **Inpatient**, **Residential**, **Outpatient**, **Substance Use**, or **Youth**.
 

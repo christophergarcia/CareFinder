@@ -9,6 +9,7 @@ struct MainTabView: View {
     @State private var location = LocationManager()
     @State private var search = ""
     @State private var category: ServiceType?
+    @State private var favoritesOnly = false
     @State private var showMap = true
     @State private var selected: Facility?
     @State private var crisis = false
@@ -21,20 +22,26 @@ struct MainTabView: View {
     }
 
     var body: some View {
-        let results = FacilityQuery.results(facilities, search: search, category: category,
+        let available = favoritesOnly ? facilities.filter(\.isFavorite) : facilities
+        let results = FacilityQuery.results(available, search: search, category: category,
                                             location: preferDistance ? location.location : nil)
         NavigationStack {
             VStack(spacing: 0) {
-                ServiceFilter(category: $category)
+                ServiceFilter(category: $category, favoritesOnly: $favoritesOnly)
                 directoryControls(count: results.count)
-                if results.isEmpty {
+                if favoritesOnly && available.isEmpty {
+                    ContentUnavailableView {
+                        Label("No favorites yet", systemImage: "star")
+                    } description: {
+                        Text("Open a facility and tap the star to save it on this device.")
+                    } actions: {
+                        Button("Show all facilities") { clearFilters() }
+                    }
+                } else if results.isEmpty {
                     ContentUnavailableView {
                         Label("No matching services", systemImage: "magnifyingglass")
                     } actions: {
-                        Button("Clear search and filters") {
-                            search = ""
-                            category = nil
-                        }
+                        Button("Clear search and filters") { clearFilters() }
                     }
                 } else {
                     directory(results)
@@ -71,6 +78,12 @@ struct MainTabView: View {
             }
         }
         .tint(CareFinderTheme.interactiveTint)
+    }
+
+    private func clearFilters() {
+        search = ""
+        category = nil
+        favoritesOnly = false
     }
 
     private func directoryControls(count: Int) -> some View {
@@ -182,16 +195,31 @@ private struct DirectoryControlLabelStyle: LabelStyle {
 
 private struct ServiceFilter: View {
     @Binding var category: ServiceType?
+    @Binding var favoritesOnly: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 16) {
-                    filter(nil)
-                    ForEach(ServiceType.allCases) { filter($0) }
+            HStack(spacing: 0) {
+                Button {
+                    favoritesOnly.toggle()
+                } label: {
+                    Label("Favorites", systemImage: favoritesOnly ? "star.fill" : "star")
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 48, minHeight: 48)
+                        .contentShape(Rectangle())
                 }
-                .padding(.horizontal, 20)
+                .accessibilityAddTraits(favoritesOnly ? .isSelected : [])
+                .accessibilityHint("Filter by favorite facilities")
+                .padding(.leading, 6)
+                Divider().frame(height: 24)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 16) {
+                        filter(nil)
+                        ForEach(ServiceType.allCases) { filter($0) }
+                    }
+                    .padding(.horizontal, 16)
+                }
             }
             .clipped()
             .overlay(alignment: .bottom) { Divider() }
@@ -274,6 +302,7 @@ struct DirectoryInfoSheet: View {
                     if let message { Text(message).accessibilityLabel(message) }
                 }
                 Section("Privacy") {
+                    Text("Favorites stay on this device. Sharing includes only the facility’s name, phone number, address and a directions link.")
                     Text("Searches stay on this device. Care Finder doesn’t save your searches, location or health information.")
                     Text("Sharing your location is optional. Without it, Care Finder starts around \(LocationManager.defaultZipCode) and sorts distances from there.")
                     Text("Apple Maps handles directions. Calls go through your phone carrier.")
