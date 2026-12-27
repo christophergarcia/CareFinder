@@ -1,10 +1,20 @@
 [Unit]
 Description=Check Care Finder live directory for upstream CHHS drift
-After=network-online.target
-Wants=network-online.target
+After=network-online.target docker.service
+Wants=network-online.target docker.service
 
 [Service]
 Type=oneshot
-EnvironmentFile=/etc/carefinder-drift.env
-ExecStart=/usr/bin/python3 /srv/carefinder/check_directory_drift.py --seed /var/www/html/carefinder/directory/v1.json --sources /srv/carefinder/directory_sources.json --check-urls --email
+User=gallery-observe
+Group=gallery-observe
+EnvironmentFile=/srv/openobserve/collector.env
+Environment=OO_STREAM=carefinder_drift
+ExecStart=/usr/bin/python3 /srv/carefinder/check_directory_drift.py --seed /var/www/html/carefinder/directory/v1.json --sources /srv/carefinder/directory_sources.json --check-urls --openobserve
 TimeoutStartSec=120
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+CapabilityBoundingSet=
+MemoryLimit=64M

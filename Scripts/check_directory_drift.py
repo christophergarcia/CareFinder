@@ -13,29 +13,24 @@ Reports:
   - Expired licenses/certifications (and upcoming expirations within 30 days)
   - Optional HTTP reachability checks on manual provider pages (--check-urls)
 
-Optional SMTP email notifications (--email):
-  Reads SMTP_HOST (default smtp.mail.me.com), SMTP_PORT (default 587),
-  SMTP_USER, SMTP_PASS, MAIL_FROM, MAIL_TO from environment variables.
-  By default, sends email only when drift or an upstream fetch error occurs.
-  Pass --email-always to send even when no drift is detected, or --test-email
-  to verify SMTP delivery immediately.
+Optional OpenObserve logging (--openobserve):
+  Posts structured JSON events to a local OpenObserve stream (default:
+  http://127.0.0.1:5080/api/default/carefinder_drift/_json) using OO_USER and
+  OO_TOKEN (ingestion-only credentials from /srv/openobserve/collector.env).
 
 Exit codes:
   0  No drift detected (or --fail-on-drift not set)
   1  Drift detected (when --fail-on-drift is passed)
-  2  Upstream fetch/config/email error
+  2  Upstream fetch/config/ingest error
 """
 
 import argparse
+import base64
 import datetime as dt
-from email.mime.text import MIMEText
-from email.utils import formatdate, parseaddr
 import io
 import json
 import os
 import re
-import smtplib
-import ssl
 import sys
 import urllib.error
 import urllib.parse
@@ -125,57 +120,35 @@ def check_url(url):
     return None, "Request failed"
 
 
-def send_email(subject, body):
-    host = os.environ.get("SMTP_HOST", "smtp.mail.me.com").strip()
-    port = int(os.environ.get("SMTP_PORT", "587").strip())
-    user = os.environ.get("SMTP_USER", "").strip()
-    password = os.environ.get("SMTP_PASS", "").strip()
-    mail_from = os.environ.get("MAIL_FROM", "").strip()
-    mail_to = os.environ.get("MAIL_TO", "").strip()
+def send_to_openobserve(events):
+    base_url = os.environ.get("OO_URL", "http://127.0.0.1:5080").rstrip("/")
+    org = os.environ.get("OO_ORG", "default").strip()
+    stream = os.environ.get("OO_STREAM", "carefinder_drift").strip()
+    user = os.environ.get("OO_USER", "").strip()
+    token = os.environ.get("OO_TOKEN", "").strip()
 
-    missing = [
-        name
-        for name, value in (
-            ("SMTP_HOST", host),
-            ("SMTP_USER", user),
-            ("SMTP_PASS", password),
-            ("MAIL_FROM", mail_from),
-            ("MAIL_TO", mail_to),
-        )
-        if not value or value.startswith("REPLACE_")
-    ]
-    if missing:
-        raise RuntimeError(
-            "Email notifications requested but environment variables are not configured: {}".format(
-                ", ".join(missing)
-            )
-        )
+    if not user or not token:
+        raise RuntimeError("OO_USER and OO_TOKEN must be set for OpenObserve ingestion")
+    if not re.match(r"^[A-Za-z0-9_-]+$", org) or not re.match(r"^[A-Za-z0-9_-]+$", stream):
+        raise RuntimeError("Invalid OpenObserve org or stream name")
 
-    envelope_from = parseaddr(mail_from)[1] or mail_from
-    recipients = [parseaddr(addr.strip())[1] or addr.strip() for addr in mail_to.split(",") if addr.strip()]
-    msg = MIMEText(body, "plain", "utf-8")
-    msg["Subject"] = subject
-    msg["From"] = mail_from
-    msg["To"] = ", ".join(addr.strip() for addr in mail_to.split(",") if addr.strip())
-    msg["Date"] = formatdate(localtime=True)
-
-    context = ssl.create_default_context()
-    if port == 465:
-        server = smtplib.SMTP_SSL(host, port, timeout=30, context=context)
-    else:
-        server = smtplib.SMTP(host, port, timeout=30)
-    try:
-        server.ehlo()
-        if port != 465:
-            server.starttls(context=context)
-            server.ehlo()
-        server.login(user, password)
-        server.sendmail(envelope_from, recipients, msg.as_string())
-    finally:
-        try:
-            server.quit()
-        except Exception:
-            pass
+    url = "{}/api/{}/{}/_json".format(base_url, org, stream)
+    creds = base64.b64encode("{}:{}".format(user, token).encode("utf-8")).decode("ascii")
+    body = json.dumps(events).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method="POST",
+        headers={
+            "Authorization": "Basic {}".format(creds),
+            "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
+        },
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        if resp.status < 200 or resp.status >= 300:
+            raise RuntimeError("OpenObserve returned HTTP {}".format(resp.status))
+        return json.loads(resp.read().decode("utf-8"))
 
 
 def main():
@@ -184,28 +157,13 @@ def main():
     parser.add_argument("--sources", default=DEFAULT_SOURCES, help="Path to directory_sources.json")
     parser.add_argument("--check-urls", action="store_true", help="Also verify watched provider URLs respond")
     parser.add_argument("--fail-on-drift", action="store_true", help="Exit 1 when drift findings are present")
-    parser.add_argument("--report", help="Write Markdown report to this file")
-    parser.add_argument("--email", action="store_true", help="Send email via SMTP when drift or fetch errors occur")
-    parser.add_argument("--email-always", action="store_true", help="Send email via SMTP even when no drift is found")
-    parser.add_argument("--test-email", action="store_true", help="Send a test notification email and exit")
+    parser.add_argument("--report", help="Write report text to this file")
+    parser.add_argument("--openobserve", action="store_true", help="Ingest structured results into OpenObserve")
     args = parser.parse_args()
 
-    today = dt.datetime.utcnow().date()
-
-    if args.test_email:
-        subject = "[Care Finder] Drift monitor email test ({})".format(today.isoformat())
-        body = (
-            "This is a test notification from the Care Finder directory drift monitor "
-            "running on cmgarcia.com.\n\n"
-            "If you received this message, weekly CHHS drift alerts are configured and working.\n"
-        )
-        try:
-            send_email(subject, body)
-        except Exception as exc:
-            sys.stderr.write("ERROR: Test email failed: {}\n".format(exc))
-            return 2
-        print("Sent test email successfully.")
-        return 0
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    today = now_utc.date()
+    run_id = now_utc.strftime("%Y%m%dT%H%M%SZ")
 
     seed_records = load_facilities(args.seed)
     seed_by_id = {r["id"]: r for r in seed_records}
@@ -218,25 +176,44 @@ def main():
     drift = []
     warnings = []
     fetch_errors = []
+    oo_events = []
+
+    def add_event(event_type, detail, facility_id="", facility_name="", dataset="", record_id="", field=""):
+        oo_events.append(
+            {
+                "app": "carefinder",
+                "run_id": run_id,
+                "check_date": today.isoformat(),
+                "event_type": event_type,
+                "facility_id": facility_id,
+                "facility_name": facility_name,
+                "dataset": dataset,
+                "record_id": record_id,
+                "field": field,
+                "detail": detail,
+            }
+        )
 
     untracked_seed = sorted(set(seed_by_id.keys()) - known_ids)
     stale_manifest = sorted(known_ids - set(seed_by_id.keys()))
     if untracked_seed:
-        drift.append(
-            "Seed IDs missing from directory_sources.json: {}".format(", ".join(untracked_seed))
-        )
+        msg = "Seed IDs missing from directory_sources.json: {}".format(", ".join(untracked_seed))
+        drift.append(msg)
+        add_event("drift", msg, field="manifest")
     if stale_manifest:
-        drift.append(
-            "Manifest IDs no longer in directory: {}".format(", ".join(stale_manifest))
-        )
+        msg = "Manifest IDs no longer in directory: {}".format(", ".join(stale_manifest))
+        drift.append(msg)
+        add_event("drift", msg, field="manifest")
 
     datasets = {}
     dataset_meta = sources["chhsDatasets"]
-    for key, cfg in dataset_meta.items():
+    for key, cfg in sorted(dataset_meta.items()):
         try:
             rows = fetch_chhs_records(cfg["resourceId"], cfg["countyFilter"])
         except Exception as exc:
-            fetch_errors.append("Failed to query CHHS dataset '{}': {}".format(key, exc))
+            msg = "Failed to query CHHS dataset '{}': {}".format(key, exc)
+            fetch_errors.append(msg)
+            add_event("fetch_error", msg, dataset=key)
             continue
         id_field = cfg["idField"]
         datasets[key] = {
@@ -257,66 +234,66 @@ def main():
         name = seed_by_id[seed_id]["name"]
 
         if row is None:
-            drift.append(
-                "{} ({}): Record {} is no longer present in {}.".format(
-                    seed_id, name, record_id, cfg["name"]
-                )
+            msg = "{} ({}): Record {} is no longer present in {}.".format(
+                seed_id, name, record_id, cfg["name"]
             )
+            drift.append(msg)
+            add_event("drift", msg, seed_id, name, ds_key, record_id, "missing")
             continue
 
         status_field = cfg.get("statusField")
         if status_field:
             status = normalize(str(row.get(status_field, "")))
             if status and status != "OPEN":
-                drift.append(
-                    "{} ({}): CHHS status changed to {} (expected OPEN).".format(
-                        seed_id, name, status
-                    )
+                msg = "{} ({}): CHHS status changed to {} (expected OPEN).".format(
+                    seed_id, name, status
                 )
+                drift.append(msg)
+                add_event("drift", msg, seed_id, name, ds_key, record_id, "status")
 
         live_addr = normalize(str(row.get(cfg["addressField"], "")))
         base_addr = normalize(spec.get("baselineAddress"))
         if base_addr and live_addr != base_addr:
-            drift.append(
-                "{} ({}): CHHS address changed from '{}' to '{}'.".format(
-                    seed_id, name, spec["baselineAddress"], row.get(cfg["addressField"])
-                )
+            msg = "{} ({}): CHHS address changed from '{}' to '{}'.".format(
+                seed_id, name, spec["baselineAddress"], row.get(cfg["addressField"])
             )
+            drift.append(msg)
+            add_event("drift", msg, seed_id, name, ds_key, record_id, "address")
 
         live_phone = normalize(str(row.get(cfg["phoneField"], "")))
         base_phone = normalize(spec.get("baselinePhone"))
         if base_phone and live_phone != base_phone:
-            drift.append(
-                "{} ({}): CHHS phone changed from '{}' to '{}'.".format(
-                    seed_id, name, spec["baselinePhone"], row.get(cfg["phoneField"])
-                )
+            msg = "{} ({}): CHHS phone changed from '{}' to '{}'.".format(
+                seed_id, name, spec["baselinePhone"], row.get(cfg["phoneField"])
             )
+            drift.append(msg)
+            add_event("drift", msg, seed_id, name, ds_key, record_id, "phone")
 
         exp_raw = row.get(cfg.get("expirationField", ""))
         exp_date = parse_expiration(exp_raw)
         if exp_date is not None:
             days_left = (exp_date - today).days
             if days_left < 0:
-                drift.append(
-                    "{} ({}): CHHS license/certification {} expired on {}.".format(
-                        seed_id, name, record_id, exp_date.isoformat()
-                    )
+                msg = "{} ({}): CHHS license/certification {} expired on {}.".format(
+                    seed_id, name, record_id, exp_date.isoformat()
                 )
+                drift.append(msg)
+                add_event("drift", msg, seed_id, name, ds_key, record_id, "expiration")
             elif days_left <= 30:
-                warnings.append(
-                    "{} ({}): CHHS license/certification {} expires soon ({}, {}d).".format(
-                        seed_id, name, record_id, exp_date.isoformat(), days_left
-                    )
+                msg = "{} ({}): CHHS license/certification {} expires soon ({}, {}d).".format(
+                    seed_id, name, record_id, exp_date.isoformat(), days_left
                 )
+                warnings.append(msg)
+                add_event("renewal_warning", msg, seed_id, name, ds_key, record_id, "expiration")
 
     url_issues = []
     if args.check_urls:
         for entry in sources.get("watchedUrls", []):
             code, err = check_url(entry["url"])
             if err or (code is not None and code >= 400):
-                url_issues.append(
-                    "{} ({}): {}".format(entry["name"], entry["url"], err or "HTTP {}".format(code))
-                )
+                msg = "{} ({}): {}".format(entry["name"], entry["url"], err or "HTTP {}".format(code))
+                url_issues.append(msg)
+                add_event("url_warning", msg, facility_name=entry["name"], field="url")
 
     ds_summary = ", ".join(
         "{}: {} Kern rows".format(k, len(v)) for k, v in sorted(datasets.items())
@@ -374,21 +351,28 @@ def main():
         with io.open(args.report, "w", encoding="utf-8") as handle:
             handle.write(report)
 
-    should_email = args.email_always or (args.email and (bool(drift) or bool(fetch_errors)))
-    if should_email:
-        if fetch_errors:
-            subject = "[Care Finder] CHHS drift check error ({})".format(today.isoformat())
-        elif drift:
-            subject = "[Care Finder] Directory drift detected ({} item{})".format(
-                len(drift), "" if len(drift) == 1 else "s"
-            )
-        else:
-            subject = "[Care Finder] Directory drift check OK ({})".format(today.isoformat())
+    if args.openobserve:
+        run_status = "error" if fetch_errors else ("drift" if drift else "ok")
+        summary_event = {
+            "app": "carefinder",
+            "run_id": run_id,
+            "check_date": today.isoformat(),
+            "event_type": "run_summary",
+            "status": run_status,
+            "drift_count": len(drift),
+            "warning_count": len(warnings),
+            "url_warning_count": len(url_issues),
+            "fetch_error_count": len(fetch_errors),
+            "tracked_count": len(tracked),
+            "manual_count": len(manual_only),
+            "datasets": ds_summary,
+            "detail": report,
+        }
         try:
-            send_email(subject, report)
-            print("Notification email sent.")
+            res = send_to_openobserve([summary_event] + oo_events)
+            print("Logged {} event(s) to OpenObserve ({}).".format(1 + len(oo_events), res.get("code", "ok")))
         except Exception as exc:
-            sys.stderr.write("ERROR: Failed to send notification email: {}\n".format(exc))
+            sys.stderr.write("ERROR: Failed to ingest drift events into OpenObserve: {}\n".format(exc))
             return 2
 
     if fetch_errors:
