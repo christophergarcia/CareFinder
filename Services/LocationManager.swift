@@ -11,7 +11,7 @@ import Observation
     private let manager = CLLocationManager()
     private(set) var liveLocation: CLLocation?
     private(set) var status: CLAuthorizationStatus = .notDetermined
-    private(set) var message = "Distances are from \(defaultZipCode) until you share your location."
+    private(set) var message = String(localized: "Distances are from \(defaultZipCode) until you share your location.")
 
     var location: CLLocation { liveLocation ?? Self.defaultLocation }
     var usingDefaultLocation: Bool { liveLocation == nil }
@@ -19,14 +19,14 @@ import Observation
     override init() {
         super.init()
         guard !CareFinderApp.offlineTest else {
-            message = "Location unavailable. Distances are from \(Self.defaultZipCode)."
+            message = String(localized: "Location unavailable. Distances are from \(Self.defaultZipCode).")
             return
         }
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
         status = manager.authorizationStatus
         if status == .denied || status == .restricted {
-            message = "Location unavailable. Distances are from \(Self.defaultZipCode)."
+            message = String(localized: "Location unavailable. Distances are from \(Self.defaultZipCode).")
         }
     }
     var authorized: Bool { status == .authorizedWhenInUse || status == .authorizedAlways }
@@ -42,7 +42,7 @@ import Observation
             if authorized { self.manager.requestLocation() }
             else if status != .notDetermined {
                 liveLocation = nil
-                message = "Location unavailable. Distances are from \(Self.defaultZipCode)."
+                message = String(localized: "Location unavailable. Distances are from \(Self.defaultZipCode).")
             }
         }
     }
@@ -52,13 +52,13 @@ import Observation
         Task { @MainActor [weak self] in
             guard let self, authorized else { return }
             liveLocation = latest
-            message = "Sorted by approximate straight-line distance."
+            message = String(localized: "Sorted by approximate straight-line distance.")
         }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor [weak self] in
             self?.liveLocation = nil
-            self?.message = "Location unavailable. Distances are from \(Self.defaultZipCode)."
+            self?.message = String(localized: "Location unavailable. Distances are from \(Self.defaultZipCode).")
         }
     }
 }

@@ -6,7 +6,7 @@ import SwiftData
     @MainActor static func main() async throws {
         let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
         let records = try FacilityDataService.decode(data)
-        precondition((12...15).contains(records.count))
+        precondition(records.count >= 19)
         if CommandLine.arguments.count > 2 {
             let feedData = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))
             let feed = try FacilityDataService.decodeFeed(feedData)

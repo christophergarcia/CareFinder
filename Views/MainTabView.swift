@@ -74,10 +74,10 @@ struct MainTabView: View {
     }
 
     private func directoryControls(count: Int) -> some View {
-        let results = count == 1 ? "1 result" : "\(count) results"
+        let results = count == 1 ? String(localized: "1 result") : String(localized: "\(count) results")
         let byDistance = preferDistance
-        let sortTitle = byDistance ? (location.usingDefaultLocation ? "From \(LocationManager.defaultZipCode)" : "Distance") : "By city"
-        let sortValue = byDistance ? (location.usingDefaultLocation ? "By distance from \(LocationManager.defaultZipCode)" : "By distance") : "By city"
+        let sortTitle = byDistance ? (location.usingDefaultLocation ? String(localized: "From \(LocationManager.defaultZipCode)") : String(localized: "Distance")) : String(localized: "By city")
+        let sortValue = byDistance ? (location.usingDefaultLocation ? String(localized: "By distance from \(LocationManager.defaultZipCode)") : String(localized: "By distance")) : String(localized: "By city")
         return HStack(spacing: 16) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
@@ -124,12 +124,12 @@ struct MainTabView: View {
                 Button {
                     showMap.toggle()
                 } label: {
-                    Label(showMap ? "List" : "Map", systemImage: showMap ? "list.bullet" : "map")
+                    Label(showMap ? String(localized: "List") : String(localized: "Map"), systemImage: showMap ? "list.bullet" : "map")
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel(showMap ? "List" : "Map")
-                .accessibilityHint(showMap ? "Show results in a list" : "Show results on the map")
+                .accessibilityLabel(showMap ? String(localized: "List") : String(localized: "Map"))
+                .accessibilityHint(showMap ? String(localized: "Show results in a list") : String(localized: "Show results on the map"))
             }
         }
         .labelStyle(DirectoryControlLabelStyle(compact: typeSize >= .xxLarge))
@@ -209,7 +209,7 @@ private struct ServiceFilter: View {
         return Button {
             category = service
         } label: {
-            Text(service?.title ?? "All")
+            Text(service?.title ?? String(localized: "All"))
                 .font(.body.weight(isSelected ? .semibold : .medium))
                 .foregroundStyle(isSelected ? CareFinderTheme.interactiveTint : CareFinderTheme.secondaryText)
                 .frame(minWidth: 44, minHeight: 48)
@@ -257,16 +257,16 @@ struct DirectoryInfoSheet: View {
                     if lastSync > 0 {
                         Text("Last checked \(Date(timeIntervalSince1970: lastSync).formatted()).")
                     }
-                    Button(refreshing ? "Refreshing…" : "Refresh Directory") {
+                    Button(refreshing ? String(localized: "Refreshing…") : String(localized: "Refresh Directory")) {
                         refreshing = true
                         Task { @MainActor in
                             defer { refreshing = false }
                             do {
                                 switch try await FacilityDataService.refresh(context: context) {
                                 case .updated(let updatedCount, _):
-                                    message = "Directory updated with \(updatedCount) listings."
+                                    message = String(localized: "Directory updated with \(updatedCount) listings.")
                                 case .upToDate:
-                                    message = "Directory is already up to date."
+                                    message = String(localized: "Directory is already up to date.")
                                 }
                             } catch { message = error.localizedDescription }
                         }

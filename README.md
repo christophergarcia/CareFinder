@@ -21,7 +21,7 @@
 
 ## Find a service
 
-The [bundled directory](Resources/kern_facilities_seed.json) contains 14 facility and program records. Search by name, city, or ZIP code, then narrow the results to **Crisis**, **Inpatient**, **Residential**, **Outpatient**, **Substance Use**, or **Youth**.
+The [bundled directory](Resources/kern_facilities_seed.json) contains 19 facility and program records. Search by name, city, or ZIP code, then narrow the results to **Crisis**, **Inpatient**, **Residential**, **Outpatient**, **Substance Use**, or **Youth**.
 
 For example, search for **Wasco** to see two clinics. Choose **Youth** to narrow the list to **Clarvida Wasco Children**. Open the listing to find the address and phone number.
 
@@ -116,6 +116,8 @@ The initial directory review on December 6, 2026, drew on these county and provi
 - [KernBHRS crisis services](https://www.kernbhrs.org/services/crisis-services), [family handbook](https://www.kernbhrs.org/home/showpublisheddocument/18387/638670057742970000), and [provider directory](https://www.kernbhrs.org/home/showpublisheddocument/15813/639135862372100000) for crisis contacts, Mary K. Shell, and residential programs.
 - [Clarvida](https://www.clarvida.com/california/locations/) and [Clinica Sierra Vista](https://clinicasierravista.org/locations/) for outpatient and rural clinics.
 - [Bakersfield Behavioral Healthcare Hospital](https://www.bakersfieldbehavioral.com/) and [Bakersfield Recovery Services](https://bakersfieldrecoveryservices.com/) for hospital and residential care.
+
+On December 27, 2026, we added five outpatient listings using Clinica Sierra Vista’s published hours, addresses and phone numbers for [Lamont Adult Behavioral Health Center](https://clinicasierravista.org/location/lamont-adult-behavioral-health-center/), [South Central Bakersfield Children’s Behavioral Health Center](https://clinicasierravista.org/location/south-central-bakersfield-childrens-behavioral-health-center/), [Arvin Community Health Center](https://clinicasierravista.org/location/arvin-community-health-center/), [Baker Street Village Community Health Center](https://clinicasierravista.org/location/baker-street-village-chc/), and [Belle Terrace](https://clinicasierravista.org/location/belle-terrace-behavioral-health-services/). See also the provider’s [Belle Terrace coverage information](https://clinicasierravista.org/clinica-sierra-vista-opens-second-behavioral-health-services-location-at-belle-terrace/). MapKit coordinates are approximate.
 
 ## License
 

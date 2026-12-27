@@ -5,10 +5,10 @@ enum DirectoryError: LocalizedError {
     case missingSeed, invalidData, notConfigured, server
     var errorDescription: String? {
         switch self {
-        case .missingSeed: return "The bundled directory could not be found."
-        case .invalidData: return "The directory contains invalid records. Cached data is unchanged."
-        case .notConfigured: return "Remote refresh is not configured yet. The bundled directory remains available offline."
-        case .server: return "The directory server could not complete the refresh. Cached data is unchanged."
+        case .missingSeed: return String(localized: "The bundled directory could not be found.")
+        case .invalidData: return String(localized: "The directory contains invalid records. Cached data is unchanged.")
+        case .notConfigured: return String(localized: "Remote refresh is not configured yet. The bundled directory remains available offline.")
+        case .server: return String(localized: "The directory server could not complete the refresh. Cached data is unchanged.")
         }
     }
 }
@@ -125,6 +125,10 @@ enum RefreshResult: Equatable, Sendable {
 
         try Task.checkCancellation()
         let existing = try context.fetch(FetchDescriptor<Facility>())
+        // An older published snapshot cannot establish closures for newer bundled listings.
+        guard !existing.contains(where: { $0.lastUpdated > feed.reviewedAt }) else {
+            throw DirectoryError.invalidData
+        }
         let byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
         let incomingIDs = Set(feed.facilities.map(\.id))
 

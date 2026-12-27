@@ -7,8 +7,12 @@ enum ServiceType: String, CaseIterable, Codable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .substanceUse: return "Substance Use"
-        default: return rawValue.prefix(1).uppercased() + rawValue.dropFirst()
+        case .crisis: return String(localized: "Crisis")
+        case .inpatient: return String(localized: "Inpatient")
+        case .residential: return String(localized: "Residential")
+        case .outpatient: return String(localized: "Outpatient")
+        case .substanceUse: return String(localized: "Substance Use")
+        case .youth: return String(localized: "Youth")
         }
     }
 }

@@ -14,20 +14,20 @@ struct CrisisHelpSheet: View {
     static let hotlines: [CrisisHotline] = [
         CrisisHotline(
             id: "988",
-            title: "988 Suicide & Crisis Lifeline",
-            subtitle: "Free, confidential 24/7 national crisis support",
+            title: String(localized: "988 Suicide & Crisis Lifeline"),
+            subtitle: String(localized: "Free, confidential 24/7 national crisis support"),
             number: "988"
         ),
         CrisisHotline(
             id: "kernbhrs",
-            title: "KernBHRS 24/7 Crisis & Access Line",
-            subtitle: "Mental health crisis and substance use support",
+            title: String(localized: "KernBHRS 24/7 Crisis & Access Line"),
+            subtitle: String(localized: "Mental health crisis and substance use support"),
             number: "1-800-991-5272"
         ),
         CrisisHotline(
             id: "911",
-            title: "Emergency Services",
-            subtitle: "Immediate danger or life-threatening emergency",
+            title: String(localized: "Emergency Services"),
+            subtitle: String(localized: "Immediate danger or life-threatening emergency"),
             number: "911"
         )
     ]

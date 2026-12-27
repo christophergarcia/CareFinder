@@ -36,12 +36,12 @@ struct FacilityDetailSheet: View {
                     Divider()
                     VStack(alignment: .leading, spacing: 16) {
                         Label {
-                            Text(facility.hours)
+                            Text(Bundle.main.localizedString(forKey: facility.hours, value: nil, table: nil))
                         } icon: {
                             Image(systemName: "clock").foregroundStyle(CareFinderTheme.accentGreen)
                         }
                         Label {
-                            Text(facility.acceptsWalkIns ? "Walk-ins accepted · call to confirm" : "Walk-in availability unconfirmed · call first")
+                            Text(facility.acceptsWalkIns ? String(localized: "Walk-ins accepted · call to confirm") : String(localized: "Walk-in availability unconfirmed · call first"))
                         } icon: {
                             Image(systemName: "figure.walk").foregroundStyle(CareFinderTheme.accentGreen)
                         }
@@ -50,7 +50,7 @@ struct FacilityDetailSheet: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Before you go").font(.headline).accessibilityAddTraits(.isHeader)
-                        if !facility.notes.isEmpty { Text(facility.notes) }
+                        if !facility.notes.isEmpty { Text(Bundle.main.localizedString(forKey: facility.notes, value: nil, table: nil)) }
                         Text("Record updated \(facility.lastUpdated.formatted(date: .abbreviated, time: .omitted)). Confirm suite or building entrance before travel.")
                             .font(.footnote)
                             .foregroundStyle(CareFinderTheme.secondaryText)

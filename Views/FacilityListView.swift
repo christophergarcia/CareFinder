@@ -58,9 +58,9 @@ private struct FacilityRow: View {
         .accessibilityLabel("\(facility.name), \(services.title), \(facility.city), \(facility.zipCode)")
         .accessibilityValue(distance.map {
             if let origin = distanceOriginLabel {
-                return String(format: "%.1f miles from %@, straight-line", $0, origin)
+                return String(format: String(localized: "%.1f miles from %@, straight-line"), $0, origin)
             }
-            return String(format: "%.1f miles away, straight-line", $0)
+            return String(format: String(localized: "%.1f miles away, straight-line"), $0)
         } ?? "")
         .accessibilityHint("Shows facility details")
     }

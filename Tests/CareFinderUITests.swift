@@ -33,6 +33,27 @@ import XCTest
         require(app.navigationBars["Care Finder"])
     }
 
+    func testSpanishBundledDirectory() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_US",
+                               "-previewBundledDirectory", "-skipTestAnimations"]
+        app.launch()
+        require(app.staticTexts["Directorio sin conexión · 19 resultados"])
+        require(app.buttons["Hospitalización"])
+        app.buttons["Ayuda en crisis"].tap()
+        require(app.buttons["Llamar a Servicios de emergencia, 911"])
+        app.buttons["Listo"].tap()
+        app.buttons["Lista"].tap()
+        let search = app.searchFields.firstMatch
+        if !search.exists { app.buttons["Buscar"].tap() }
+        search.tap()
+        search.typeText("Lamont")
+        require(app.staticTexts["Directorio sin conexión · 1 resultado"])
+        app.buttons["Clinica Sierra Vista Lamont Adult Behavioral Health Center, Atención ambulatoria, Lamont, 93241"].tap()
+        require(app.staticTexts["Lun–jue de 8 a. m. a 7 p. m., vie de 8 a. m. a 5 p. m."])
+    }
+
     func testOfflineDirectory() throws {
         let app = launchOfflineDirectory()
         require(app.staticTexts["County map unavailable"])

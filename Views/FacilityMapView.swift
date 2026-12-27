@@ -13,7 +13,7 @@ struct FacilityMapView: View {
         if !CareFinderApp.offlineTest, let county = KernCountyBoundary.bundled {
             CountyMap(county: county, facilities: facilities, showsUserLocation: showsUserLocation,
                       liveLocation: liveLocation, selected: $selected)
-                .accessibilityHint(listIsVisible ? "Tap a pin for details" : "Tap a pin · switch to List for offline access")
+                .accessibilityHint(listIsVisible ? String(localized: "Tap a pin for details") : String(localized: "Tap a pin · switch to List for offline access"))
         } else {
             ContentUnavailableView("County map unavailable", systemImage: "map",
                                    description: Text("Use List to browse facilities."))

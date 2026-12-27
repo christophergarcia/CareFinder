@@ -17,7 +17,7 @@ import MapKit
 
     func testSeedDecodesAndCoversRuralCommunities() throws {
         let records = try records()
-        XCTAssertTrue((12...15).contains(records.count))
+        XCTAssertTrue(records.count >= 19)
         XCTAssertEqual(Set(records.map(\.id)).count, records.count)
         for record in records {
             try record.validate()
@@ -26,7 +26,7 @@ import MapKit
             XCTAssertTrue((-119.95 ... -117.63).contains(record.longitude))
             XCTAssertFalse(record.phone.isEmpty)
         }
-        XCTAssertTrue(Set(["Bakersfield", "Delano", "Ridgecrest", "Tehachapi", "Lake Isabella", "Taft"]).isSubset(of: Set(records.map(\.city))))
+        XCTAssertTrue(Set(["Arvin", "Lamont", "Bakersfield", "Delano", "Ridgecrest", "Tehachapi", "Lake Isabella", "Taft"]).isSubset(of: Set(records.map(\.city))))
     }
     func testCountyOverviewHoldsCenterInPortraitAndLandscape() throws {
         let county = try XCTUnwrap(KernCountyBoundary.bundled)
@@ -93,7 +93,7 @@ import MapKit
         let bakersfield = try XCTUnwrap(all.first { $0.id == "central" })
         XCTAssertEqual(bakersfield.miles(from: origin), 78, accuracy: 3)
         let alphabetical = FacilityQuery.results(Array(all.reversed()), search: "", category: nil, location: nil)
-        XCTAssertEqual(alphabetical.first?.city, "Bakersfield")
+        XCTAssertEqual(alphabetical.first?.city, "Arvin")
         XCTAssertEqual(alphabetical.last?.city, "Wasco")
     }
     func testDefaultLocationStartsIn93301() throws {
@@ -387,12 +387,15 @@ import MapKit
         let emptyList = try encodeFeed(DirectoryFeed(schemaVersion: 1, reviewedAt: reviewed, facilities: []))
         let duplicateIDs = try encodeFeed(DirectoryFeed(schemaVersion: 1, reviewedAt: reviewed, facilities: [sample, sample]))
 
+        let olderSnapshot = try encodeFeed(DirectoryFeed(schemaVersion: 1, reviewedAt: sample.lastUpdated,
+                                                         facilities: [sample]))
         let cases: [(Int, Data, DirectoryError)] = [
             (500, Data("error".utf8), .server),
             (200, Data("not json".utf8), .invalidData),
             (200, wrongVersion, .invalidData),
             (200, emptyList, .invalidData),
             (200, duplicateIDs, .invalidData),
+            (200, olderSnapshot, .invalidData),
         ]
 
         let feedURL = URL(string: "https://cmgarcia.com/carefinder/directory/v1.json")!
