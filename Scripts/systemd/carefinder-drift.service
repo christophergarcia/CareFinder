@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Care Finder live directory for upstream CHHS drift
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/carefinder-drift.env
+ExecStart=/usr/bin/python3 /srv/carefinder/check_directory_drift.py --seed /var/www/html/carefinder/directory/v1.json --sources /srv/carefinder/directory_sources.json --check-urls --email
+TimeoutStartSec=120

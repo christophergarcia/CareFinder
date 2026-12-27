@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-`App/` owns application startup and SwiftData seeding. `Models/Facility.swift` defines persistent records, service categories, validation, search, and distance sorting. `Services/` contains bundle loading, static HTTPS directory refresh, and optional location access. Keep SwiftUI screens in `Views/`, bundled data in `Resources/`, and XCTest cases in `Tests/`. `Scripts/VerifyCore.swift` provides a native macOS smoke harness, `Scripts/build_directory_feed.py` keeps `Website/directory/v1.json` in sync with `Resources/kern_facilities_seed.json`, and `Scripts/check_directory_drift.py` monitors upstream CHHS datasets.
+`App/` owns application startup and SwiftData seeding. `Models/Facility.swift` defines persistent records, service categories, validation, search, and distance sorting. `Services/` contains bundle loading, static HTTPS directory refresh, and optional location access. Keep SwiftUI screens in `Views/`, bundled data in `Resources/`, and XCTest cases in `Tests/`. `Scripts/VerifyCore.swift` provides a native macOS smoke harness, `Scripts/build_directory_feed.py` keeps `Website/directory/v1.json` in sync with `Resources/kern_facilities_seed.json`, and `Scripts/check_directory_drift.py` (scheduled via `Scripts/systemd/carefinder-drift.timer` on `cmgarcia.com`) monitors upstream CHHS datasets with email alerts.
 
 ## Build, Test, and Development Commands
 

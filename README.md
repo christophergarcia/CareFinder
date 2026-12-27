@@ -105,7 +105,7 @@ xcodebuild -project CareFinder.xcodeproj -scheme CareFinder \
 
 Because California splits facility oversight across CHHS datasets and omits county/outpatient mental-health-only clinics, upstream monitoring runs out-of-band rather than inside the app:
 
-- [check_directory_drift.py](Scripts/check_directory_drift.py) and [directory_sources.json](Scripts/directory_sources.json) compare tracked listings against live CHHS Open Data datasets (DHCS SUD & CDPH) and watched provider URLs. [Directory Drift Check](.github/workflows/directory-drift.yml) runs weekly on GitHub Actions and opens a review issue if an address, phone number, license status, or expiration drifts.
+- [check_directory_drift.py](Scripts/check_directory_drift.py) and [directory_sources.json](Scripts/directory_sources.json) compare tracked listings against live CHHS Open Data datasets (DHCS SUD & CDPH) and watched provider URLs. The weekly `systemd` timer ([carefinder-drift.timer](Scripts/systemd/carefinder-drift.timer) / [carefinder-drift.service](Scripts/systemd/carefinder-drift.service)) runs on the `cmgarcia.com` server against `/var/www/html/carefinder/directory/v1.json` and emails alerts over SMTP whenever an address, phone number, license status, or expiration drifts.
 - [Facility queries](Models/Facility.swift) handle search, filtering, and distance sorting. [County boundary checks](Models/KernCountyBoundary.swift) use the [bundled polygon](Resources/kern_county.geojson).
 - [VerifyCore](Scripts/VerifyCore.swift) exercises the model, local store, and static feed on macOS. [VerifyAddresses](Scripts/VerifyAddresses.swift) compares street numbers, cities, ZIP codes, and stored coordinates against MapKit search results with a 50-meter tolerance.
 
