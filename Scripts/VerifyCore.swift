@@ -7,6 +7,12 @@ import SwiftData
         let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
         let records = try FacilityDataService.decode(data)
         precondition((12...15).contains(records.count))
+        if CommandLine.arguments.count > 2 {
+            let feedData = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))
+            let feed = try FacilityDataService.decodeFeed(feedData)
+            precondition(feed.schemaVersion == DirectoryFeed.supportedSchemaVersion)
+            precondition(feed.facilities.map(\.id) == records.map(\.id))
+        }
         let facilities = records.map(Facility.init(record:))
         precondition(FacilityQuery.results(facilities, search: " DELANO ", category: .substanceUse, location: nil).map(\.id) == ["delano"])
         precondition(FacilityQuery.results(facilities, search: "93555", category: nil, location: nil).map(\.id) == ["ridgecrest"])
@@ -40,15 +46,15 @@ import SwiftData
         try FacilityDataService.seedIfEmpty(context: context, records: records)
         let count = try context.fetchCount(FetchDescriptor<Facility>())
         precondition(count == records.count)
-        precondition(FacilityDataService.resourceID.isEmpty, "Use a stub before testing a configured refresh")
+        precondition(FacilityDataService.feedURL?.scheme == "https", "Static directory feed must use HTTPS")
         do {
-            try await FacilityDataService.refresh(context: context)
+            try await FacilityDataService.refresh(context: context, feedURL: nil)
             fatalError("Unconfigured refresh should fail")
         } catch DirectoryError.notConfigured { }
         let finalCount = try context.fetchCount(FetchDescriptor<Facility>())
         precondition(finalCount == records.count)
         print("PASS: \(records.count) records, search, categories, distance sorting, SwiftData persistence, idempotency, cache preservation")
-        #if KERN_FUZZ
+        #if CARE_FINDER_FUZZ
         try DirectoryFuzz.run()
         #endif
     }

@@ -1,7 +1,7 @@
 import UIKit
 import XCTest
 
-@MainActor final class KernCareFinderUITests: XCTestCase {
+@MainActor final class CareFinderUITests: XCTestCase {
 
     @MainActor
     private func reviewApp(largeText: Bool = false) -> XCUIApplication {
@@ -41,13 +41,17 @@ import XCTest
         try assertContrast(app.buttons["Crisis Help"])
         try assertContrast(app.buttons["Inpatient"])
 
-        // Without location access, choosing distance must leave the city sort in place.
+        // Without live location access, Care Finder starts sorted by distance from 93301.
         let sort = app.buttons["Sort results"]
+        XCTAssertEqual(sort.value as? String, "By distance from 93301")
+        sort.tap()
+        app.buttons["By city"].tap()
+        XCTAssertEqual(sort.value as? String, "By city")
         sort.tap()
         app.buttons["By distance"].tap()
         require(app.alerts["Location unavailable"])
         app.buttons["OK"].tap()
-        XCTAssertEqual(sort.value as? String, "By city")
+        XCTAssertEqual(sort.value as? String, "By distance from 93301")
 
         app.buttons["Directory status and refresh"].tap()
         require(app.staticTexts["120 listings available offline"])
@@ -69,11 +73,11 @@ import XCTest
         app.buttons["Done"].tap()
 
         // One seeded choice exercises a filter and its matching detail without a tour of every row.
-        let seed = try XCTUnwrap(UInt64(ProcessInfo.processInfo.environment["KERN_FUZZ_SEED"] ?? "20261224"))
+        let seed = try XCTUnwrap(UInt64(ProcessInfo.processInfo.environment["CARE_FINDER_FUZZ_SEED"] ?? "20261224"))
         let draw = seed &* 6364136223846793005 &+ 1442695040888963407
         let (category, name) = (draw >> 32).isMultiple(of: 2)
             ? ("Inpatient", "Sample Center 1") : ("Crisis", "Sample Center 0")
-        print("KERN_FUZZ_SEED=\(seed), \(category), \(name)")
+        print("CARE_FINDER_FUZZ_SEED=\(seed), \(category), \(name)")
         let filter = app.buttons[category]
         filter.tap()
         app.buttons["List"].tap()

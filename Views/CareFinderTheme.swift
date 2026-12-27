@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Kern County navy and green, adjusted for contrast on system surfaces.
-enum KernTheme {
+enum CareFinderTheme {
     static let navyUIColor = UIColor(red: 9 / 255, green: 53 / 255, blue: 71 / 255, alpha: 1)
     static let markerGlyphUIColor = UIColor(red: 184 / 255, green: 224 / 255, blue: 112 / 255, alpha: 1)
 

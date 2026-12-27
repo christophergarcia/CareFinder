@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-@main struct KernCareFinderApp: App {
+@main struct CareFinderApp: App {
     #if DEBUG || targetEnvironment(simulator)
     static let previewDirectory = ProcessInfo.processInfo.arguments.contains("-previewBundledDirectory")
     static let offlineTest = previewDirectory || ProcessInfo.processInfo.arguments.contains("-offlineDirectoryTest") ||
@@ -46,13 +46,13 @@ private struct StartupFailureView: View {
         NavigationStack {
             VStack(spacing: 24) {
                 ContentUnavailableView("Directory unavailable", systemImage: "externaldrive.badge.exclamationmark", description: Text(message))
-                Button("Crisis Help") { crisis = true }.buttonStyle(.borderedProminent).tint(KernTheme.greenFill)
+                Button("Crisis Help") { crisis = true }.buttonStyle(.borderedProminent).tint(CareFinderTheme.greenFill)
             }.padding().sheet(isPresented: $crisis) { CrisisHelpSheet() }
         }
     }
 }
 
-private extension KernCareFinderApp {
+private extension CareFinderApp {
     static var sampleDirectory: [FacilityRecord]? {
         #if DEBUG || targetEnvironment(simulator)
         guard offlineTest, !previewDirectory else { return nil }

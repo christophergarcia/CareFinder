@@ -31,7 +31,7 @@ from time import monotonic
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect, sync_playwright
 
-SLUG = "kerncarefinder"
+SLUG = "carefinder"
 SITE = Path(__file__).resolve().parents[1] / "Website"
 
 

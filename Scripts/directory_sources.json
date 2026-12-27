@@ -1,0 +1,112 @@
+{
+  "chhsDatasets": {
+    "dhcs_sud": {
+      "name": "DHCS SUD Recovery Treatment Facilities",
+      "resourceId": "a4cb74c2-15ec-4a34-8cec-a9f8a4a2d72e",
+      "countyFilter": { "CountyName": "Kern County" },
+      "idField": "Application_Number",
+      "nameField": "Facility_Name",
+      "addressField": "Facility_Address1",
+      "cityField": "Facility_City",
+      "phoneField": "Facility_Phone",
+      "expirationField": "Expiration_Date"
+    },
+    "cdph_locations": {
+      "name": "CDPH Licensed & Certified Healthcare Facility Locations",
+      "resourceId": "f0ae5731-fef8-417f-839d-54a0ed3a126e",
+      "countyFilter": { "COUNTY_NAME": "KERN" },
+      "idField": "FACID",
+      "nameField": "FACNAME",
+      "addressField": "ADDRESS",
+      "cityField": "CITY",
+      "phoneField": "CONTACT_PHONE_NUMBER",
+      "statusField": "FAC_STATUS_TYPE_CODE",
+      "expirationField": "LICENSE_EXPIRATION_DATE"
+    }
+  },
+  "trackedFacilities": {
+    "bbhh": {
+      "dataset": "cdph_locations",
+      "recordId": "630016595",
+      "baselineAddress": "5201 WHITE LANE",
+      "baselinePhone": "(661) 241-5506",
+      "note": "App intentionally displays the toll-free admissions number (1-877-755-4907) instead of the CDPH licensing contact."
+    },
+    "delano": {
+      "dataset": "dhcs_sud",
+      "recordId": "150078CN",
+      "baselineAddress": "355 DOVER PARKWAY",
+      "baselinePhone": "(661) 725-2788"
+    },
+    "ridgecrest": {
+      "dataset": "dhcs_sud",
+      "recordId": "150031LN",
+      "baselineAddress": "1400 NORTH NORMA ST",
+      "baselinePhone": "(760) 677-4159",
+      "note": "App displays main Clarvida Ridgecrest clinic phone (760-499-7406); CHHS lists SUD program line."
+    },
+    "isabella": {
+      "dataset": "dhcs_sud",
+      "recordId": "150031JN",
+      "baselineAddress": "2731 NUGGET AVE.",
+      "baselinePhone": "(760) 379-3412"
+    },
+    "taft": {
+      "dataset": "dhcs_sud",
+      "recordId": "150031IN",
+      "baselineAddress": "1021 4TH STREET",
+      "baselinePhone": "(661) 770-9158",
+      "note": "App displays main Clarvida Taft clinic phone (661-765-7025); CHHS lists SUD program line."
+    },
+    "mojave": {
+      "dataset": "dhcs_sud",
+      "recordId": "150031KN",
+      "baselineAddress": "16940 HWY 14",
+      "baselinePhone": "(661) 824-5020"
+    },
+    "wasco": {
+      "dataset": "dhcs_sud",
+      "recordId": "150031HN",
+      "baselineAddress": "928 F STREET",
+      "baselinePhone": "(661) 674-3378",
+      "note": "App displays main clinic address/phone (930 F Street / 661-674-3377); CHHS lists adjacent SUD suite."
+    },
+    "lincoln": {
+      "dataset": "dhcs_sud",
+      "recordId": "150004GN",
+      "baselineAddress": "708 LINCOLN STREET",
+      "baselinePhone": "(661) 869-1795",
+      "note": "App displays Bakersfield Recovery Services intake number (661-325-1817); CHHS lists site line."
+    }
+  },
+  "manualOnlyFacilities": [
+    "shell-crisis",
+    "shell-access",
+    "tehachapi",
+    "central",
+    "northeast",
+    "wasco-youth"
+  ],
+  "watchedUrls": [
+    {
+      "name": "KernBHRS Crisis Services",
+      "url": "https://www.kernbhrs.org/services/crisis-services"
+    },
+    {
+      "name": "Clarvida California Locations",
+      "url": "https://www.clarvida.com/california/locations/"
+    },
+    {
+      "name": "Clinica Sierra Vista Locations",
+      "url": "https://clinicasierravista.org/locations/"
+    },
+    {
+      "name": "Bakersfield Behavioral Healthcare Hospital",
+      "url": "https://www.bakersfieldbehavioral.com/"
+    },
+    {
+      "name": "Bakersfield Recovery Services",
+      "url": "https://bakersfieldrecoveryservices.com/"
+    }
+  ]
+}

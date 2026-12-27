@@ -25,8 +25,8 @@ private struct Generator {
     }
 
     static func run() throws {
-        let seedText = ProcessInfo.processInfo.environment["KERN_FUZZ_SEED"] ?? "20261224"
-        guard let seed = UInt64(seedText) else { throw Failure(description: "Invalid KERN_FUZZ_SEED") }
+        let seedText = ProcessInfo.processInfo.environment["CARE_FINDER_FUZZ_SEED"] ?? "20261224"
+        guard let seed = UInt64(seedText) else { throw Failure(description: "Invalid CARE_FINDER_FUZZ_SEED") }
         var rng = Generator(state: seed)
         var iteration = 0
         var stage = "phone"
@@ -52,10 +52,10 @@ private struct Generator {
             try checkStore(&rng)
         } catch {
             let location = stage == "store" ? stage : "\(stage) case \(iteration)"
-            FileHandle.standardError.write(Data("error: KERN_FUZZ_SEED=\(seed) Scripts/check-core.sh --fuzz, \(location): \(error)\n".utf8))
+            FileHandle.standardError.write(Data("error: CARE_FINDER_FUZZ_SEED=\(seed) Scripts/check-core.sh --fuzz, \(location): \(error)\n".utf8))
             exit(1)
         }
-        print("PASS: \(iteration) randomized cases + \(storeSteps) SwiftData steps, KERN_FUZZ_SEED=\(seed)")
+        print("PASS: \(iteration) randomized cases + \(storeSteps) SwiftData steps, CARE_FINDER_FUZZ_SEED=\(seed)")
     }
 
     private static func checkPhone(_ rng: inout Generator) throws {

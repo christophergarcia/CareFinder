@@ -23,20 +23,20 @@ if len(phones) != 1:
 print(phones[0]["udid"])')
 fi
 Scripts/check-core.sh --fuzz
-results=$(mktemp -d "${TMPDIR:-/tmp}/KernCareFinder-review.XXXXXXXX")
+results=$(mktemp -d "${TMPDIR:-/tmp}/CareFinder-review.XXXXXXXX")
 echo "Test results in $results"
 derived="$results/Build"
 configuration=Release
-selection=(-scheme KernCareFinder)
+selection=(-scheme CareFinder)
 if [[ $mode != full ]]; then
-    selection+=(-skip-testing:KernCareFinderUITests/KernCareFinderUITests/testPerformanceBudgets)
+    selection+=(-skip-testing:CareFinderUITests/CareFinderUITests/testPerformanceBudgets)
 fi
 if [[ $mode == fast ]]; then
     configuration=Debug
-    derived="$HOME/Library/Caches/app-checks/DerivedData/KernCareFinder"
-    selection+=(-skip-testing:KernCareFinderUITests/KernCareFinderUITests/testAccessibilityLargeText)
+    derived="$HOME/Library/Caches/app-checks/DerivedData/CareFinder"
+    selection+=(-skip-testing:CareFinderUITests/CareFinderUITests/testAccessibilityLargeText)
 fi
-export TEST_RUNNER_KERN_FUZZ_SEED="${KERN_FUZZ_SEED:-20261224}"
+export TEST_RUNNER_CARE_FINDER_FUZZ_SEED="${CARE_FINDER_FUZZ_SEED:-20261224}"
 xcodebuild "${selection[@]}" -configuration "$configuration" -destination "platform=iOS Simulator,id=$device" \
     -parallel-testing-enabled NO -derivedDataPath "${REVIEW_DERIVED_DATA:-$derived}" -resultBundlePath "$results/app.xcresult" \
     ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES test

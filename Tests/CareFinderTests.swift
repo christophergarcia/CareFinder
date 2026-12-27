@@ -1,15 +1,15 @@
 import XCTest
 import SwiftData
 import MapKit
-@testable import KernCareFinder
+@testable import CareFinder
 
-@MainActor final class KernCareFinderTests: XCTestCase {
+@MainActor final class CareFinderTests: XCTestCase {
     private func records() throws -> [FacilityRecord] { try FacilityDataService.loadSeed() }
     private func facilities() throws -> [Facility] { try records().map(Facility.init(record:)) }
 
     func testCareFinderIdentity() throws {
         let app = Bundle.main
-        XCTAssertEqual(app.bundleIdentifier, "org.kerncare.finder")
+        XCTAssertEqual(app.bundleIdentifier, "com.cmgarcia.carefinder")
         XCTAssertEqual(app.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String, "Care Finder")
         let permission = try XCTUnwrap(app.object(forInfoDictionaryKey: "NSLocationWhenInUseUsageDescription") as? String)
         XCTAssertTrue(permission.hasPrefix("Care Finder "), permission)
@@ -95,6 +95,19 @@ import MapKit
         let alphabetical = FacilityQuery.results(Array(all.reversed()), search: "", category: nil, location: nil)
         XCTAssertEqual(alphabetical.first?.city, "Bakersfield")
         XCTAssertEqual(alphabetical.last?.city, "Wasco")
+    }
+    func testDefaultLocationStartsIn93301() throws {
+        let county = try XCTUnwrap(KernCountyBoundary.bundled)
+        let manager = LocationManager()
+        XCTAssertEqual(LocationManager.defaultZipCode, "93301")
+        XCTAssertTrue(manager.usingDefaultLocation)
+        XCTAssertEqual(manager.location.coordinate.latitude, LocationManager.defaultCoordinate.latitude, accuracy: 0.00001)
+        XCTAssertEqual(manager.location.coordinate.longitude, LocationManager.defaultCoordinate.longitude, accuracy: 0.00001)
+        XCTAssertTrue(county.contains(MKMapPoint(LocationManager.defaultCoordinate)))
+
+        let sorted = FacilityQuery.results(try facilities(), search: "", category: nil, location: manager.location)
+        XCTAssertEqual(sorted.first?.zipCode, "93301")
+        XCTAssertEqual(sorted.first?.id, "central")
     }
     func testSeedingIsIdempotentAndPersistent() throws {
         let container = try ModelContainer(for: Facility.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
@@ -271,8 +284,222 @@ import MapKit
     func testUnconfiguredRefreshPreservesCache() async throws {
         let container = try ModelContainer(for: Facility.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         try FacilityDataService.seedIfEmpty(context: container.mainContext)
-        do { try await FacilityDataService.refresh(context: container.mainContext); XCTFail("Expected configuration error") }
-        catch { XCTAssertTrue(error is DirectoryError) }
+        for badURL in [nil, URL(string: "http://example.com/v1.json")] {
+            do {
+                try await FacilityDataService.refresh(context: container.mainContext, feedURL: badURL)
+                XCTFail("Expected configuration error for \(String(describing: badURL))")
+            } catch DirectoryError.notConfigured {
+            } catch {
+                XCTFail("Unexpected error: \(error)")
+            }
+        }
         XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<Facility>()), try records().count)
     }
+
+    func testFeedRefreshUpdatesInsertsRemovesAndStoresETag() async throws {
+        let container = try ModelContainer(for: Facility.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        try FacilityDataService.seedIfEmpty(context: context)
+
+        let defaults = try makeTestDefaults()
+        let current = try records()
+        let reviewed = ISO8601DateFormatter().date(from: "2026-12-27T00:00:00Z")!
+
+        // Keep all but the last record, update the first record, and add one new facility.
+        var incoming = Array(current.dropLast())
+        let removedID = try XCTUnwrap(current.last?.id)
+        let first = incoming[0]
+        incoming[0] = FacilityRecord(
+            id: first.id, name: first.name, serviceTypes: first.serviceTypes,
+            address: first.address, city: first.city, zipCode: first.zipCode,
+            latitude: first.latitude, longitude: first.longitude, phone: first.phone,
+            hours: "24/7 (verified)", acceptsWalkIns: first.acceptsWalkIns,
+            notes: first.notes, lastUpdated: reviewed
+        )
+        let added = FacilityRecord(
+            id: "shafter-new", name: "Shafter Behavioral Health Clinic",
+            serviceTypes: ["outpatient"], address: "655 S. Central Valley Highway",
+            city: "Shafter", zipCode: "93263", latitude: 35.5005, longitude: -119.2718,
+            phone: "661-746-0001", hours: "Mon–Fri 8:00 AM – 5:00 PM",
+            acceptsWalkIns: false, notes: "Test addition", lastUpdated: reviewed
+        )
+        incoming.append(added)
+
+        let feedData = try encodeFeed(DirectoryFeed(schemaVersion: 1, reviewedAt: reviewed, facilities: incoming))
+        let feedURL = URL(string: "https://cmgarcia.com/carefinder/directory/v1.json")!
+        let session = makeMockSession { request in
+            XCTAssertNil(request.value(forHTTPHeaderField: "If-None-Match"))
+            let response = HTTPURLResponse(
+                url: feedURL, statusCode: 200, httpVersion: nil,
+                headerFields: ["ETag": "\"v2\"", "Content-Type": "application/json"]
+            )!
+            return (response, feedData)
+        }
+
+        let result = try await FacilityDataService.refresh(context: context, feedURL: feedURL, session: session, defaults: defaults)
+        XCTAssertEqual(result, .updated(count: incoming.count, reviewedAt: reviewed))
+
+        let stored = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Facility>()).map { ($0.id, $0) })
+        XCTAssertEqual(stored.count, incoming.count)
+        XCTAssertNil(stored[removedID], "Closed facility absent from feed should be removed")
+        XCTAssertEqual(stored[first.id]?.hours, "24/7 (verified)")
+        XCTAssertEqual(stored["shafter-new"]?.city, "Shafter")
+        XCTAssertEqual(defaults.string(forKey: FacilityDataService.etagKey), "\"v2\"")
+        XCTAssertEqual(defaults.double(forKey: FacilityDataService.reviewedKey), reviewed.timeIntervalSince1970, accuracy: 1)
+        XCTAssertGreaterThan(defaults.double(forKey: FacilityDataService.syncKey), 0)
+    }
+
+    func testFeedRefreshSendsIfNoneMatchAndHandles304() async throws {
+        let container = try ModelContainer(for: Facility.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        try FacilityDataService.seedIfEmpty(context: context)
+
+        let defaults = try makeTestDefaults()
+        let reviewed = ISO8601DateFormatter().date(from: "2026-12-27T00:00:00Z")!
+        defaults.set("\"v2\"", forKey: FacilityDataService.etagKey)
+        defaults.set(reviewed.timeIntervalSince1970, forKey: FacilityDataService.reviewedKey)
+
+        let feedURL = URL(string: "https://cmgarcia.com/carefinder/directory/v1.json")!
+        let session = makeMockSession { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "If-None-Match"), "\"v2\"")
+            let response = HTTPURLResponse(url: feedURL, statusCode: 304, httpVersion: nil, headerFields: nil)!
+            return (response, Data())
+        }
+
+        let result = try await FacilityDataService.refresh(context: context, feedURL: feedURL, session: session, defaults: defaults)
+        XCTAssertEqual(result, .upToDate(reviewedAt: reviewed))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Facility>()), try records().count)
+        XCTAssertGreaterThan(defaults.double(forKey: FacilityDataService.syncKey), 0)
+    }
+
+    func testFeedRefreshRejectsBadPayloadsAndServerErrorsWithoutLosingCache() async throws {
+        let container = try ModelContainer(for: Facility.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        try FacilityDataService.seedIfEmpty(context: context)
+
+        let defaults = try makeTestDefaults()
+        defaults.set("\"v1\"", forKey: FacilityDataService.etagKey)
+        let baselineCount = try records().count
+        let reviewed = ISO8601DateFormatter().date(from: "2026-12-27T00:00:00Z")!
+        let sample = try XCTUnwrap(records().first)
+
+        let wrongVersion = try encodeFeed(DirectoryFeed(schemaVersion: 2, reviewedAt: reviewed, facilities: [sample]))
+        let emptyList = try encodeFeed(DirectoryFeed(schemaVersion: 1, reviewedAt: reviewed, facilities: []))
+        let duplicateIDs = try encodeFeed(DirectoryFeed(schemaVersion: 1, reviewedAt: reviewed, facilities: [sample, sample]))
+
+        let cases: [(Int, Data, DirectoryError)] = [
+            (500, Data("error".utf8), .server),
+            (200, Data("not json".utf8), .invalidData),
+            (200, wrongVersion, .invalidData),
+            (200, emptyList, .invalidData),
+            (200, duplicateIDs, .invalidData),
+        ]
+
+        let feedURL = URL(string: "https://cmgarcia.com/carefinder/directory/v1.json")!
+        for (status, payload, expectedError) in cases {
+            let session = makeMockSession { _ in
+                let response = HTTPURLResponse(url: feedURL, statusCode: status, httpVersion: nil, headerFields: ["ETag": "\"bad\""])!
+                return (response, payload)
+            }
+            do {
+                try await FacilityDataService.refresh(context: context, feedURL: feedURL, session: session, defaults: defaults)
+                XCTFail("Expected \(expectedError) for status \(status)")
+            } catch let error as DirectoryError {
+                XCTAssertEqual(error, expectedError)
+            }
+            XCTAssertEqual(try context.fetchCount(FetchDescriptor<Facility>()), baselineCount)
+            XCTAssertEqual(defaults.string(forKey: FacilityDataService.etagKey), "\"v1\"")
+            XCTAssertEqual(defaults.double(forKey: FacilityDataService.syncKey), 0)
+        }
+    }
+
+    func testFeedRefreshSkipsIfNoneMatchWhenStoreIsEmpty() async throws {
+        let container = try ModelContainer(for: Facility.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let defaults = try makeTestDefaults()
+        defaults.set("\"stale-etag\"", forKey: FacilityDataService.etagKey)
+
+        let reviewed = ISO8601DateFormatter().date(from: "2026-12-27T00:00:00Z")!
+        let seedRecords = try records()
+        let feedData = try encodeFeed(DirectoryFeed(schemaVersion: 1, reviewedAt: reviewed, facilities: seedRecords))
+        let feedURL = URL(string: "https://cmgarcia.com/carefinder/directory/v1.json")!
+
+        let session = makeMockSession { request in
+            XCTAssertNil(request.value(forHTTPHeaderField: "If-None-Match"), "Empty store must not send stale ETag")
+            let response = HTTPURLResponse(url: feedURL, statusCode: 200, httpVersion: nil, headerFields: ["ETag": "\"fresh\""])!
+            return (response, feedData)
+        }
+
+        let result = try await FacilityDataService.refresh(context: context, feedURL: feedURL, session: session, defaults: defaults)
+        XCTAssertEqual(result, .updated(count: seedRecords.count, reviewedAt: reviewed))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Facility>()), seedRecords.count)
+        XCTAssertEqual(defaults.string(forKey: FacilityDataService.etagKey), "\"fresh\"")
+    }
+
+    private func encodeFeed(_ feed: DirectoryFeed) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(feed)
+    }
+
+    private func makeTestDefaults() throws -> UserDefaults {
+        let suite = "CareFinderTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        return defaults
+    }
+
+    private func makeMockSession(handler: @escaping @Sendable (URLRequest) throws -> (HTTPURLResponse, Data)) -> URLSession {
+        MockFeedURLProtocol.setHandler(handler)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockFeedURLProtocol.self]
+        return URLSession(configuration: config)
+    }
+}
+
+private final class MockFeedURLProtocol: URLProtocol, @unchecked Sendable {
+    typealias Handler = @Sendable (URLRequest) throws -> (HTTPURLResponse, Data)
+
+    private final class Storage: @unchecked Sendable {
+        private let lock = NSLock()
+        private var handler: Handler?
+
+        func set(_ block: Handler?) {
+            lock.lock()
+            handler = block
+            lock.unlock()
+        }
+
+        func get() -> Handler? {
+            lock.lock()
+            defer { lock.unlock() }
+            return handler
+        }
+    }
+
+    private static let storage = Storage()
+
+    static func setHandler(_ block: @escaping Handler) {
+        storage.set(block)
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let currentHandler = Self.storage.get() else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        do {
+            let (response, data) = try currentHandler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
 }

@@ -72,7 +72,7 @@ enum PhoneNumber {
     }
 }
 
-struct FacilityRecord: Codable {
+struct FacilityRecord: Codable, Sendable {
     let id: String
     let name: String
     let serviceTypes: [String]

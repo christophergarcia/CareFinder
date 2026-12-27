@@ -6,8 +6,8 @@
 <p align="center">Find mental health and substance use services in Kern County, California. Look up addresses and phone numbers offline on iPhone or iPad.</p>
 
 <p align="center">
-  <a href="https://cmgarcia.com/kerncarefinder/">Product page</a> ·
-  <a href="https://cmgarcia.com/kerncarefinder/#tour">App tour</a> ·
+  <a href="https://cmgarcia.com/carefinder/">Product page</a> ·
+  <a href="https://cmgarcia.com/carefinder/#tour">App tour</a> ·
   <a href="https://cmgarcia.com/">Christopher Garcia</a>
 </p>
 
@@ -35,12 +35,12 @@ Every launch starts on **Map**. Tap **List** to browse the same filtered results
 
 ## Run in Xcode
 
-Open `KernCareFinder.xcodeproj`, select **KernCareFinder**, and choose an iPhone or iPad running iOS or iPadOS 17 or later. The project builds with Xcode 27.2 using native Apple frameworks. Choose your development team under **Signing & Capabilities** for a physical device. Press **⌘R** to run or **⌘U** for the [tests](Tests/KernCareFinderTests.swift).
+Open `CareFinder.xcodeproj`, select **CareFinder**, and choose an iPhone or iPad running iOS or iPadOS 17 or later. The project builds with Xcode 27.2 using native Apple frameworks. Choose your development team under **Signing & Capabilities** for a physical device. Press **⌘R** to run or **⌘U** for the [tests](Tests/CareFinderTests.swift).
 
 ```sh
-xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \
+xcodebuild -project CareFinder.xcodeproj -scheme CareFinder \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \
+xcodebuild -project CareFinder.xcodeproj -scheme CareFinder \
   -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
@@ -48,9 +48,9 @@ Replace `iPhone 17` with an installed simulator. If your shell points to Command
 
 ## Replay the tests
 
-The 18 hosted tests cover the bundled records, service filters, map boundaries, sorting, call and directions URLs, cache recovery, display name and location prompt. The [UI tests](Tests/KernCareFinderUITests.swift) use 120 synthetic listings in memory. They skip live location services, map tiles, calls and external directions.
+The 18 hosted tests cover the bundled records, service filters, map boundaries, sorting, call and directions URLs, cache recovery, display name and location prompt. The [UI tests](Tests/CareFinderUITests.swift) use 120 synthetic listings in memory. They skip live location services, map tiles, calls and external directions.
 
-The Xcode scheme and Swift module retain the name `KernCareFinder`. The bundle identifier `org.kerncare.finder` and the `/kerncarefinder/` URL stay the same for existing installations and bookmarks.
+The Xcode scheme, Swift module, and bundle identifier (`com.cmgarcia.carefinder`) use Care Finder, and the product page lives at `/carefinder/`.
 
 ### Builds, pushes and releases
 
@@ -84,15 +84,15 @@ The push and release browser checks serve the product page locally in Chrome. Th
 The [host suite](Scripts/check-core.sh) adds **10,000 seeded cases** covering 4,000 phone numbers, 4,000 records with randomized service labels and 100 sequences of 20 search, filter and distance steps. Another **25 in-memory SwiftData steps** check updates, duplicate rejection and recovery. To replay independently or vary the seed, run
 
 ```sh
-KERN_FUZZ_SEED=20261224 Scripts/check-core.sh --fuzz
+CARE_FINDER_FUZZ_SEED=20261224 Scripts/check-core.sh --fuzz
 ```
 
-The same seed also selects one filter and facility in the offline UI test. `KERN_FUZZ_SEED=20261224 Scripts/verify.sh --push "$UDID"` checks Inpatient. Use `20261225` to replay the Crisis path.
+The same seed also selects one filter and facility in the offline UI test. `CARE_FINDER_FUZZ_SEED=20261224 Scripts/verify.sh --push "$UDID"` checks Inpatient. Use `20261225` to replay the Crisis path.
 
 Verify live map pins separately in the normal app. To inspect the bundled listings in Simulator without location requests, map tiles, or changes to the saved directory, launch with the `-previewBundledDirectory` argument. To repeat the optimized Simulator run on the same device, set `UDID` to its identifier and use
 
 ```sh
-xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \
+xcodebuild -project CareFinder.xcodeproj -scheme CareFinder \
   -configuration Release ENABLE_TESTABILITY=YES -parallel-testing-enabled NO \
   -destination "platform=iOS Simulator,id=$UDID" test
 ```
@@ -101,10 +101,13 @@ xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \
 
 [FacilityDataService](Services/FacilityDataService.swift) loads the bundled JSON into SwiftData. It inserts missing records and updates older ones by stable ID. Keep IDs unchanged when correcting a listing and advance `lastUpdated` for the revised record. This date records when the directory entry changed.
 
-**Remote refresh is unconfigured.** The app ships with an empty `resourceID` and performs no background refresh. To enable **Refresh Directory**, select a vetted California Health and Human Services resource and match `CKANRecord` to its schema. The current adapter expects flat facility fields, a county, ISO 8601 dates, and numeric coordinates. It validates the paginated results before saving and preserves the cache and last sync date on failure.
+**Static HTTPS refresh & drift checks.** **Refresh Directory** fetches the schema-versioned static feed at `https://cmgarcia.com/carefinder/directory/v1.json` (generated from [kern_facilities_seed.json](Resources/kern_facilities_seed.json) via [build_directory_feed.py](Scripts/build_directory_feed.py)). The client sends `If-None-Match` when an `ETag` is cached, validates every record before writing, reconciles updates and closures atomically in SwiftData, and preserves cached data on any error.
 
+Because California splits facility oversight across CHHS datasets and omits county/outpatient mental-health-only clinics, upstream monitoring runs out-of-band rather than inside the app:
+
+- [check_directory_drift.py](Scripts/check_directory_drift.py) and [directory_sources.json](Scripts/directory_sources.json) compare tracked listings against live CHHS Open Data datasets (DHCS SUD & CDPH) and watched provider URLs. [Directory Drift Check](.github/workflows/directory-drift.yml) runs weekly on GitHub Actions and opens a review issue if an address, phone number, license status, or expiration drifts.
 - [Facility queries](Models/Facility.swift) handle search, filtering, and distance sorting. [County boundary checks](Models/KernCountyBoundary.swift) use the [bundled polygon](Resources/kern_county.geojson).
-- [VerifyCore](Scripts/VerifyCore.swift) exercises the model and local store on macOS. [VerifyAddresses](Scripts/VerifyAddresses.swift) compares street numbers, cities, ZIP codes, and stored coordinates against MapKit search results with a 50-meter tolerance.
+- [VerifyCore](Scripts/VerifyCore.swift) exercises the model, local store, and static feed on macOS. [VerifyAddresses](Scripts/VerifyAddresses.swift) compares street numbers, cities, ZIP codes, and stored coordinates against MapKit search results with a 50-meter tolerance.
 
 ## Directory sources
 

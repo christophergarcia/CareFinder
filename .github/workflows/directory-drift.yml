@@ -1,0 +1,51 @@
+name: Directory Drift Check
+
+on:
+  schedule:
+    - cron: '0 16 * * 1' # Mondays 8:00 AM PT / 9:00 AM PDT
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Verify bundled seed and static feed stay in sync
+        run: python3 Scripts/build_directory_feed.py --check
+
+      - name: Check CHHS datasets and watched URLs for drift
+        id: drift
+        run: |
+          set +e
+          python3 Scripts/check_directory_drift.py --check-urls --fail-on-drift --report drift-report.md
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 2 ]; then
+            exit 2
+          fi
+
+      - name: Open or update drift review issue
+        if: steps.drift.outputs.exit_code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Directory drift detected — review Kern County listings"
+          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file drift-report.md
+          else
+            gh issue create --title "$title" --body-file drift-report.md
+          fi

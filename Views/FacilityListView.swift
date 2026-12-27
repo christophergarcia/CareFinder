@@ -4,12 +4,13 @@ import CoreLocation
 struct FacilityListView: View {
     let facilities: [Facility]
     let location: CLLocation?
+    var distanceOriginLabel: String? = nil
     @Binding var selected: Facility?
 
     var body: some View {
         List(facilities) { facility in
             Button { selected = facility } label: {
-                FacilityRow(facility: facility, location: location)
+                FacilityRow(facility: facility, location: location, distanceOriginLabel: distanceOriginLabel)
             }
             .buttonStyle(.plain)
             .listRowInsets(EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 20))
@@ -23,6 +24,7 @@ struct FacilityListView: View {
 private struct FacilityRow: View {
     let facility: Facility
     let location: CLLocation?
+    let distanceOriginLabel: String?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -36,7 +38,7 @@ private struct FacilityRow: View {
                     .foregroundStyle(.primary)
                 Text("\(facility.city) · \(facility.zipCode)")
                     .font(.subheadline)
-                    .foregroundStyle(KernTheme.secondaryText)
+                    .foregroundStyle(CareFinderTheme.secondaryText)
                 if let distance, typeSize.isAccessibilitySize {
                     mileage(distance)
                 }
@@ -54,14 +56,19 @@ private struct FacilityRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(facility.name), \(services.title), \(facility.city), \(facility.zipCode)")
-        .accessibilityValue(distance.map { String(format: "%.1f miles away, straight-line", $0) } ?? "")
+        .accessibilityValue(distance.map {
+            if let origin = distanceOriginLabel {
+                return String(format: "%.1f miles from %@, straight-line", $0, origin)
+            }
+            return String(format: "%.1f miles away, straight-line", $0)
+        } ?? "")
         .accessibilityHint("Shows facility details")
     }
 
     private func mileage(_ distance: Double) -> some View {
         Text("≈ \(distance, specifier: "%.1f") mi")
             .font(.subheadline.weight(.medium).monospacedDigit())
-            .foregroundStyle(KernTheme.secondaryText)
+            .foregroundStyle(CareFinderTheme.secondaryText)
             .fixedSize(horizontal: true, vertical: false)
     }
 }
@@ -79,7 +86,7 @@ struct ServiceLine: View {
             Text(summary.title)
         }
         .font(.subheadline.weight(.medium))
-        .foregroundStyle(summary.primary == .crisis ? KernTheme.crisisTint : KernTheme.accentGreen)
+        .foregroundStyle(summary.primary == .crisis ? CareFinderTheme.crisisTint : CareFinderTheme.accentGreen)
     }
 }
 

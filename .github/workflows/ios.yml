@@ -25,7 +25,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: simulator-results
-          path: ${{ runner.temp }}/KernCareFinder-review.*/app.xcresult
+          path: ${{ runner.temp }}/CareFinder-review.*/app.xcresult
           if-no-files-found: ignore
           retention-days: 7
 

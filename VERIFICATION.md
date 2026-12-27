@@ -8,9 +8,9 @@ The shared scheme's `build-for-testing` completed successfully for arm64 iOS Sim
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
-  -project KernCareFinder.xcodeproj -scheme KernCareFinder \
+  -project CareFinder.xcodeproj -scheme CareFinder \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath /tmp/KernCareBuild CODE_SIGNING_ALLOWED=NO ARCHS=arm64 \
+  -derivedDataPath /tmp/CareFinderBuild CODE_SIGNING_ALLOWED=NO ARCHS=arm64 \
   'OTHER_SWIFT_FLAGS=-Xfrontend -disable-sandbox' build-for-testing
 ```
 

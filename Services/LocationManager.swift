@@ -2,20 +2,36 @@ import CoreLocation
 import Observation
 
 @MainActor @Observable final class LocationManager: NSObject, CLLocationManagerDelegate {
+    static let defaultZipCode = "93301"
+    static let defaultCoordinate = CLLocationCoordinate2D(latitude: 35.3733, longitude: -119.0187)
+    static var defaultLocation: CLLocation {
+        CLLocation(latitude: defaultCoordinate.latitude, longitude: defaultCoordinate.longitude)
+    }
+
     private let manager = CLLocationManager()
-    private(set) var location: CLLocation?
+    private(set) var liveLocation: CLLocation?
     private(set) var status: CLAuthorizationStatus = .notDetermined
-    private(set) var message = "Location is optional. Results are sorted by city."
+    private(set) var message = "Distances are from \(defaultZipCode) until you share your location."
+
+    var location: CLLocation { liveLocation ?? Self.defaultLocation }
+    var usingDefaultLocation: Bool { liveLocation == nil }
+
     override init() {
         super.init()
-        guard !KernCareFinderApp.offlineTest else { return }
+        guard !CareFinderApp.offlineTest else {
+            message = "Location unavailable. Distances are from \(Self.defaultZipCode)."
+            return
+        }
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
         status = manager.authorizationStatus
+        if status == .denied || status == .restricted {
+            message = "Location unavailable. Distances are from \(Self.defaultZipCode)."
+        }
     }
     var authorized: Bool { status == .authorizedWhenInUse || status == .authorizedAlways }
     func request() {
-        guard !KernCareFinderApp.offlineTest else { return }
+        guard !CareFinderApp.offlineTest else { return }
         if status == .notDetermined { manager.requestWhenInUseAuthorization() }
         else if authorized { manager.requestLocation() }
     }
@@ -25,8 +41,8 @@ import Observation
             status = self.manager.authorizationStatus
             if authorized { self.manager.requestLocation() }
             else if status != .notDetermined {
-                location = nil
-                message = "Location unavailable. Results are sorted by city."
+                liveLocation = nil
+                message = "Location unavailable. Distances are from \(Self.defaultZipCode)."
             }
         }
     }
@@ -35,14 +51,14 @@ import Observation
               abs(latest.timestamp.timeIntervalSinceNow) < 300 else { return }
         Task { @MainActor [weak self] in
             guard let self, authorized else { return }
-            location = latest
+            liveLocation = latest
             message = "Sorted by approximate straight-line distance."
         }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor [weak self] in
-            self?.location = nil
-            self?.message = "Location unavailable. Results are sorted by city."
+            self?.liveLocation = nil
+            self?.message = "Location unavailable. Distances are from \(Self.defaultZipCode)."
         }
     }
 }

@@ -15,7 +15,7 @@ struct FacilityDetailSheet: View {
                             .font(.system(.title, design: .rounded, weight: .bold))
                             .accessibilityAddTraits(.isHeader)
                         Text("\(facility.address)\n\(facility.city), CA \(facility.zipCode)")
-                            .foregroundStyle(KernTheme.secondaryText)
+                            .foregroundStyle(CareFinderTheme.secondaryText)
                             .textSelection(.enabled)
                     }
 
@@ -38,12 +38,12 @@ struct FacilityDetailSheet: View {
                         Label {
                             Text(facility.hours)
                         } icon: {
-                            Image(systemName: "clock").foregroundStyle(KernTheme.accentGreen)
+                            Image(systemName: "clock").foregroundStyle(CareFinderTheme.accentGreen)
                         }
                         Label {
                             Text(facility.acceptsWalkIns ? "Walk-ins accepted · call to confirm" : "Walk-in availability unconfirmed · call first")
                         } icon: {
-                            Image(systemName: "figure.walk").foregroundStyle(KernTheme.accentGreen)
+                            Image(systemName: "figure.walk").foregroundStyle(CareFinderTheme.accentGreen)
                         }
                     }
                     Divider()
@@ -53,7 +53,7 @@ struct FacilityDetailSheet: View {
                         if !facility.notes.isEmpty { Text(facility.notes) }
                         Text("Record updated \(facility.lastUpdated.formatted(date: .abbreviated, time: .omitted)). Confirm suite or building entrance before travel.")
                             .font(.footnote)
-                            .foregroundStyle(KernTheme.secondaryText)
+                            .foregroundStyle(CareFinderTheme.secondaryText)
                             .padding(.top, 4)
                     }
                 }
@@ -68,7 +68,7 @@ struct FacilityDetailSheet: View {
                 }
             }
         }
-        .tint(KernTheme.interactiveTint)
+        .tint(CareFinderTheme.interactiveTint)
     }
 
     private var callButton: some View {
@@ -79,7 +79,7 @@ struct FacilityDetailSheet: View {
                 .frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(.borderedProminent)
-        .tint(KernTheme.greenFill)
+        .tint(CareFinderTheme.greenFill)
     }
 
     private var directionsButton: some View {

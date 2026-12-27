@@ -17,7 +17,7 @@ struct MainTabView: View {
     @State private var showLocationStatus = false
 
     private var showsBoth: Bool {
-        !KernCareFinderApp.offlineTest && widthClass == .regular && !typeSize.isAccessibilitySize
+        !CareFinderApp.offlineTest && widthClass == .regular && !typeSize.isAccessibilitySize
     }
 
     var body: some View {
@@ -62,27 +62,31 @@ struct MainTabView: View {
             }
             .sheet(item: $selected) { FacilityDetailSheet(facility: $0) }
             .sheet(isPresented: $crisis) { CrisisHelpSheet() }
-            .sheet(isPresented: $info) { DirectoryInfoSheet(count: facilities.count) }
+            .sheet(isPresented: $info) {
+                DirectoryInfoSheet(count: facilities.count, latestUpdated: facilities.map(\.lastUpdated).max())
+            }
             .task { location.request() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active && location.authorized { location.request() }
             }
         }
-        .tint(KernTheme.interactiveTint)
+        .tint(CareFinderTheme.interactiveTint)
     }
 
     private func directoryControls(count: Int) -> some View {
         let results = count == 1 ? "1 result" : "\(count) results"
-        let byDistance = preferDistance && location.location != nil
+        let byDistance = preferDistance
+        let sortTitle = byDistance ? (location.usingDefaultLocation ? "From \(LocationManager.defaultZipCode)" : "Distance") : "By city"
+        let sortValue = byDistance ? (location.usingDefaultLocation ? "By distance from \(LocationManager.defaultZipCode)" : "By distance") : "By city"
         return HStack(spacing: 16) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
                     Text(results).fontWeight(.semibold)
-                    Text("· Offline").foregroundStyle(KernTheme.secondaryText)
+                    Text("· Offline").foregroundStyle(CareFinderTheme.secondaryText)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(results).fontWeight(.semibold)
-                    Text("Offline").foregroundStyle(KernTheme.secondaryText)
+                    Text("Offline").foregroundStyle(CareFinderTheme.secondaryText)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -99,7 +103,7 @@ struct MainTabView: View {
                         preferDistance = newValue
                         if newValue {
                             location.request()
-                            showLocationStatus = KernCareFinderApp.offlineTest ||
+                            showLocationStatus = CareFinderApp.offlineTest ||
                                 location.status == .denied || location.status == .restricted
                         }
                     }
@@ -109,12 +113,12 @@ struct MainTabView: View {
                 }
                 if byDistance { Text(location.message) }
             } label: {
-                Label(byDistance ? "Distance" : "By city", systemImage: "arrow.up.arrow.down")
+                Label(sortTitle, systemImage: "arrow.up.arrow.down")
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Sort results")
-            .accessibilityValue(byDistance ? "By distance" : "By city")
+            .accessibilityValue(sortValue)
 
             if !showsBoth {
                 Button {
@@ -136,10 +140,19 @@ struct MainTabView: View {
 
     private func directory(_ results: [Facility]) -> some View {
         GeometryReader { size in
-            let list = FacilityListView(facilities: results, location: preferDistance ? location.location : nil,
-                                        selected: $selected)
-            let map = FacilityMapView(facilities: results, showsUserLocation: location.authorized,
-                                      selected: $selected, listIsVisible: showsBoth)
+            let list = FacilityListView(
+                facilities: results,
+                location: preferDistance ? location.location : nil,
+                distanceOriginLabel: location.usingDefaultLocation ? LocationManager.defaultZipCode : nil,
+                selected: $selected
+            )
+            let map = FacilityMapView(
+                facilities: results,
+                showsUserLocation: location.authorized,
+                liveLocation: location.liveLocation,
+                selected: $selected,
+                listIsVisible: showsBoth
+            )
             if #available(iOS 27.1, *), showsBoth, !size.reservedRegions(kind: .division).isEmpty {
                 ArrangementView { map } secondary: { list }
                     .arrangementViewStyle(.split)
@@ -198,11 +211,11 @@ private struct ServiceFilter: View {
         } label: {
             Text(service?.title ?? "All")
                 .font(.body.weight(isSelected ? .semibold : .medium))
-                .foregroundStyle(isSelected ? KernTheme.interactiveTint : KernTheme.secondaryText)
+                .foregroundStyle(isSelected ? CareFinderTheme.interactiveTint : CareFinderTheme.secondaryText)
                 .frame(minWidth: 44, minHeight: 48)
                 .overlay(alignment: .bottom) {
                     if isSelected {
-                        Capsule().fill(KernTheme.interactiveTint).frame(height: 3)
+                        Capsule().fill(CareFinderTheme.interactiveTint).frame(height: 3)
                     }
                 }
                 .contentShape(Rectangle())
@@ -215,11 +228,19 @@ private struct ServiceFilter: View {
 
 struct DirectoryInfoSheet: View {
     let count: Int
+    var latestUpdated: Date? = nil
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @AppStorage(FacilityDataService.syncKey) private var lastSync = 0.0
+    @AppStorage(FacilityDataService.reviewedKey) private var lastReviewed = 0.0
     @State private var refreshing = false
     @State private var message: String?
+
+    private var reviewedDate: Date? {
+        if lastReviewed > 0 { return Date(timeIntervalSince1970: lastReviewed) }
+        return latestUpdated
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -227,19 +248,26 @@ struct DirectoryInfoSheet: View {
                     Label {
                         Text("\(count) listings available offline")
                     } icon: {
-                        Image(systemName: "externaldrive.fill").foregroundStyle(KernTheme.accentGreen)
+                        Image(systemName: "externaldrive.fill").foregroundStyle(CareFinderTheme.accentGreen)
                     }
                     Text("You can search and read listings offline. Maps and directions may need an internet connection.")
-                    if lastSync > 0 { Text("Last updated \(Date(timeIntervalSince1970: lastSync).formatted())") }
-                    else { Text("The listings that came with the app were reviewed on December 8, 2026.") }
+                    if let reviewedDate {
+                        Text("Directory reviewed \(reviewedDate.formatted(date: .long, time: .omitted)).")
+                    }
+                    if lastSync > 0 {
+                        Text("Last checked \(Date(timeIntervalSince1970: lastSync).formatted()).")
+                    }
                     Button(refreshing ? "Refreshing…" : "Refresh Directory") {
                         refreshing = true
                         Task { @MainActor in
                             defer { refreshing = false }
                             do {
-                                try await FacilityDataService.refresh(context: context)
-                                lastSync = Date().timeIntervalSince1970
-                                message = "Directory refreshed."
+                                switch try await FacilityDataService.refresh(context: context) {
+                                case .updated(let updatedCount, _):
+                                    message = "Directory updated with \(updatedCount) listings."
+                                case .upToDate:
+                                    message = "Directory is already up to date."
+                                }
                             } catch { message = error.localizedDescription }
                         }
                     }.disabled(refreshing)
@@ -247,7 +275,7 @@ struct DirectoryInfoSheet: View {
                 }
                 Section("Privacy") {
                     Text("Searches stay on this device. Care Finder doesn’t save your searches, location or health information.")
-                    Text("Sharing your location is optional. It lets you see where you are on the map and sort by distance.")
+                    Text("Sharing your location is optional. Without it, Care Finder starts around \(LocationManager.defaultZipCode) and sorts distances from there.")
                     Text("Apple Maps handles directions. Calls go through your phone carrier.")
                 }
                 Section("Before you go") {
@@ -255,7 +283,7 @@ struct DirectoryInfoSheet: View {
                 }
             }.navigationTitle("Directory status")
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }.tint(KernTheme.interactiveTint)
+        }.tint(CareFinderTheme.interactiveTint)
     }
 }
 

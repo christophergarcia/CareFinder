@@ -53,7 +53,7 @@ struct CrisisHelpSheet: View {
                     Divider()
                     Text("Care Finder can’t provide emergency care. You can look up these numbers offline. Calls need phone service.")
                         .font(.footnote)
-                        .foregroundStyle(KernTheme.secondaryText)
+                        .foregroundStyle(CareFinderTheme.secondaryText)
                         .padding(.top, 16)
                 }
                 .frame(maxWidth: 540, alignment: .leading)
@@ -67,7 +67,7 @@ struct CrisisHelpSheet: View {
                 }
             }
         }
-        .tint(KernTheme.interactiveTint)
+        .tint(CareFinderTheme.interactiveTint)
     }
 
     private func callRow(_ hotline: CrisisHotline) -> some View {
@@ -80,13 +80,13 @@ struct CrisisHelpSheet: View {
                         .font(.system(.title2, design: .rounded, weight: .bold))
                         .monospacedDigit()
                 }
-                .foregroundStyle(KernTheme.accentGreen)
+                .foregroundStyle(CareFinderTheme.accentGreen)
                 .padding(.bottom, 2)
                 Text(hotline.title)
                     .font(.headline)
                 Text(hotline.subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(KernTheme.secondaryText)
+                    .foregroundStyle(CareFinderTheme.secondaryText)
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)

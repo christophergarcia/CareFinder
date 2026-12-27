@@ -7,11 +7,13 @@ if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app/Contents/Develope
 fi
 case "$#:$*" in
     0:|1:--quick) set -- ;;
-    1:--fuzz) set -- -DKERN_FUZZ Tests/DirectoryFuzz.swift ;;
+    1:--fuzz) set -- -DCARE_FINDER_FUZZ Tests/DirectoryFuzz.swift ;;
     *) echo "Usage: $0 [--quick|--fuzz]" >&2; exit 64 ;;
 esac
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/KernCareCore.XXXXXXXX")"
+python3 Scripts/build_directory_feed.py --check
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/CareFinderCore.XXXXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
 # Compile these few files in one pass. Optimizing the host binary costs more
@@ -23,4 +25,4 @@ xcrun --sdk macosx swiftc -target "$(uname -m)-apple-macosx14.0" \
     -Onone -whole-module-optimization "$@" \
     Models/Facility.swift Services/FacilityDataService.swift \
     Scripts/VerifyCore.swift -o "$work/checks"
-"$work/checks" Resources/kern_facilities_seed.json
+"$work/checks" Resources/kern_facilities_seed.json Website/directory/v1.json
