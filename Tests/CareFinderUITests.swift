@@ -39,7 +39,7 @@ import XCTest
         app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_US",
                                "-previewBundledDirectory", "-skipTestAnimations"]
         app.launch()
-        require(app.staticTexts["Directorio sin conexión · 19 resultados"])
+        require(app.staticTexts["Directorio disponible sin conexión · 19 resultados"])
         require(app.buttons["Hospitalización"])
         app.buttons["Ayuda en crisis"].tap()
         require(app.buttons["Llamar a Servicios de emergencia, 911"])
@@ -49,7 +49,7 @@ import XCTest
         if !search.exists { app.buttons["Buscar"].tap() }
         search.tap()
         search.typeText("Lamont")
-        require(app.staticTexts["Directorio sin conexión · 1 resultado"])
+        require(app.staticTexts["Directorio disponible sin conexión · 1 resultado"])
         app.buttons["Clinica Sierra Vista Lamont Adult Behavioral Health Center, Atención ambulatoria, Lamont, 93241"].tap()
         require(app.buttons["Agregar a favoritos"])
         require(app.buttons["Compartir centro"])
@@ -59,7 +59,7 @@ import XCTest
     func testOfflineDirectory() throws {
         let app = launchOfflineDirectory()
         require(app.staticTexts["County map unavailable"])
-        let allResults = app.staticTexts["Offline directory · 120 results"]
+        let allResults = app.staticTexts["Directory available offline · 120 results"]
         require(allResults)
         try assertContrast(app.buttons["Crisis Help"])
         try assertContrast(app.buttons["Inpatient"])
@@ -106,7 +106,7 @@ import XCTest
         app.buttons["List"].tap()
         assertDirectoryTitle(app)
         XCTAssertTrue(filter.isSelected)
-        require(app.staticTexts["Offline directory · 20 results"])
+        require(app.staticTexts["Directory available offline · 20 results"])
         let row = app.buttons["\(name), \(category), Ash, 93200"]
         XCTAssertTrue(row.isHittable)
         try app.performAccessibilityAudit(for: [.elementDetection, .hitRegion, .sufficientElementDescription, .trait])
@@ -129,7 +129,7 @@ import XCTest
         require(app.buttons["Remove from favorites"])
         app.buttons["Done"].tap()
         app.buttons["Favorites"].tap()
-        require(app.staticTexts["Offline directory · 1 result"])
+        require(app.staticTexts["Directory available offline · 1 result"])
         row.tap()
         app.buttons["Remove from favorites"].tap()
         app.buttons["Done"].tap()

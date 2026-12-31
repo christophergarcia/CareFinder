@@ -92,21 +92,12 @@ struct MainTabView: View {
         let sortTitle = byDistance ? (location.usingDefaultLocation ? String(localized: "From \(LocationManager.defaultZipCode)") : String(localized: "Distance")) : String(localized: "By city")
         let sortValue = byDistance ? (location.usingDefaultLocation ? String(localized: "By distance from \(LocationManager.defaultZipCode)") : String(localized: "By distance")) : String(localized: "By city")
         return HStack(spacing: 16) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 4) {
-                    Text(results).fontWeight(.semibold)
-                    Text("· Offline").foregroundStyle(CareFinderTheme.secondaryText)
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(results).fontWeight(.semibold)
-                    Text("Offline").foregroundStyle(CareFinderTheme.secondaryText)
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(minHeight: 44)
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityLabel("Offline directory · \(results)")
+            Text(results).fontWeight(.semibold)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityLabel("Directory available offline · \(results)")
             Spacer(minLength: 0)
 
             Menu {

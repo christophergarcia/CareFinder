@@ -21,7 +21,7 @@
 "By distance" = "Por distancia";
 "· Offline" = "· Sin conexión";
 "Offline" = "Sin conexión";
-"Offline directory · %@" = "Directorio sin conexión · %@";
+"Directory available offline · %@" = "Directorio disponible sin conexión · %@";
 "Sort results" = "Ordenar resultados";
 "List" = "Lista";
 "Map" = "Mapa";
